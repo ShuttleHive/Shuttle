@@ -150,8 +150,9 @@
   </div>
 
 <script>
-  // ▼ ここをご自身のGASウェブアプリURL（.../exec）に書き換えてください
-  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyx9v-S0U0kfgk4U9zO56z4V71FctMUkIT2YaJeQoRNBGBhzg0w58j_00ExmON2Rd3Ktg/exec';
+  // ▼ ご自身のGASウェブアプリURL（.../exec）
+  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxiR9V173z6qG2H82h-o891cQ5bS3E2b699E7f0X3v6W395uM78k99R_s4d299Y5w15A/exec';
+  const CACHE_KEY = 'shuttle_hive_schedule_cache_v1';
 
   function escapeHtml(str) {
     return String(str || '')
@@ -162,12 +163,14 @@
       .replace(/'/g, '&#39;');
   }
 
-  function renderSchedule(data) {
+  function renderSchedule(data, isRefreshing) {
     const updatedEl = document.getElementById('updated-at');
     const contentEl = document.getElementById('content');
 
     if (updatedEl && data.updatedAt) {
-      updatedEl.textContent = '最終更新：' + data.updatedAt;
+      updatedEl.textContent = isRefreshing
+        ? `最終更新：${data.updatedAt}（更新確認中...）`
+        : `最終更新：${data.updatedAt}`;
     }
 
     const sections = Array.isArray(data.sections) ? data.sections : [];
@@ -216,8 +219,33 @@
     contentEl.innerHTML = html;
   }
 
+  function loadCachedSchedule() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.ok !== false && Array.isArray(parsed.sections) ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveCachedSchedule(data) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+
   (async function init() {
     const contentEl = document.getElementById('content');
+    const cached = loadCachedSchedule();
+
+    // 1. 前回キャッシュがあれば即座に表示（待ち時間ゼロ）
+    if (cached) {
+      renderSchedule(cached, true);
+    }
+
+    // 2. 裏側で最新データを取得して保存・画面更新
     try {
       const res = await fetch(GAS_API_URL, { cache: 'no-store' });
       if (!res.ok) {
@@ -227,10 +255,19 @@
       if (!data || data.ok === false) {
         throw new Error((data && data.error) || 'データ取得に失敗しました');
       }
-      renderSchedule(data);
+      saveCachedSchedule(data);
+      renderSchedule(data, false);
     } catch (err) {
       console.error(err);
-      contentEl.innerHTML = '<div class="error-box">予定データの読み込みに失敗しました。<br>時間をおいて再度お試しください。</div>';
+      if (cached) {
+        // キャッシュ表示済みの場合はエラー画面で潰さず、キャッシュのまま表示を維持
+        const updatedEl = document.getElementById('updated-at');
+        if (updatedEl && cached.updatedAt) {
+          updatedEl.textContent = '最終更新：' + cached.updatedAt;
+        }
+      } else {
+        contentEl.innerHTML = '<div class="error-box">予定データの読み込みに失敗しました。<br>時間をおいて再度お試しください。</div>';
+      }
     }
   })();
 </script>
