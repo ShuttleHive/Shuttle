@@ -150,7 +150,6 @@
   </div>
 
 <script>
-  // ▼ ご自身のGASウェブアプリURL（.../exec）
   const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyx9v-S0U0kfgk4U9zO56z4V71FctMUkIT2YaJeQoRNBGBhzg0w58j_00ExmON2Rd3Ktg/exec';
   const CACHE_KEY = 'shuttle_hive_schedule_cache_v1';
 
@@ -240,12 +239,10 @@
     const contentEl = document.getElementById('content');
     const cached = loadCachedSchedule();
 
-    // 1. 前回キャッシュがあれば即座に表示（待ち時間ゼロ）
     if (cached) {
       renderSchedule(cached, true);
     }
 
-    // 2. 裏側で最新データを取得して保存・画面更新
     try {
       const res = await fetch(GAS_API_URL, { cache: 'no-store' });
       if (!res.ok) {
@@ -260,7 +257,6 @@
     } catch (err) {
       console.error(err);
       if (cached) {
-        // キャッシュ表示済みの場合はエラー画面で潰さず、キャッシュのまま表示を維持
         const updatedEl = document.getElementById('updated-at');
         if (updatedEl && cached.updatedAt) {
           updatedEl.textContent = '最終更新：' + cached.updatedAt;
