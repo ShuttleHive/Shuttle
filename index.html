@@ -128,17 +128,21 @@
     list-style: none;
     margin: 0;
     padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
   }
   .history-item {
-    font-size: 13px;
-    padding: 8px 0;
+    font-size: 12px;
+    padding: 6px 0;
     border-bottom: 1px solid #F0F2F5;
     display: flex;
     justify-content: space-between;
-    gap: 8px;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
   }
-  .history-item:last-child { border-bottom: none; }
-  .history-plus { color: #1E8449; font-weight: bold; }
+  .history-plus { color: #1E8449; font-weight: bold; font-size: 11px; }
 
   .alert {
     padding: 10px 12px;
@@ -163,7 +167,7 @@
 <div class="container">
   <div class="top-banner">
     <div>
-      <div class="club">SHUTTLE HIVE</div>
+      <div class="club">Shuttle Hive</div>
       <div class="user" id="userNameText">読み込み中...</div>
     </div>
     <div class="status-pill" id="myStatusBadge">未回答</div>
@@ -176,7 +180,7 @@
   <div id="mainContent" class="hidden">
     <div class="card">
       <div class="card-title">
-        <span id="practiceTitle">練習出欠</span>
+        <span id="practiceTitle">練習出欠回答状況</span>
         <span id="practiceDateBadge" style="font-size:12px;color:#666;"></span>
       </div>
       <p class="sub-note" id="practiceSubNote">練習日当日18:00までに回答してください（4名未満はお休み）。</p>
@@ -279,6 +283,11 @@
     }
   }
 
+  function formatShortDate(dateStr) {
+    if (!dateStr) return '';
+    return String(dateStr).replace(/^\d{4}\//, '');
+  }
+
   function renderDashboard(data) {
     document.getElementById('loadingBox').classList.add('hidden');
     document.getElementById('mainContent').classList.remove('hidden');
@@ -288,7 +297,7 @@
 
     const p = data.practice || {};
     currentTargetDate = p.dateStr || '';
-    document.getElementById('practiceTitle').textContent = `${p.dateLabel || ''} 練習出欠`;
+    document.getElementById('practiceTitle').textContent = `${p.dateLabel || ''} 練習出欠回答状況`;
     document.getElementById('practiceDateBadge').textContent = p.dateStr || '';
     document.getElementById('myStatusBadge').textContent = p.myStatus || '未回答';
 
@@ -341,11 +350,11 @@
       records.forEach(r => {
         const li = document.createElement('li');
         li.className = 'history-item';
+        const shortDate = formatShortDate(r.date);
         const depHtml = r.deposit && Number(r.deposit) !== 0
-          ? ` <span class="history-plus">(+${Number(r.deposit).toLocaleString()}円)</span>`
+          ? ` <span class="history-plus">(+${Number(r.deposit).toLocaleString()})</span>`
           : '';
-        const noteHtml = r.note ? ` [${r.note}]` : '';
-        li.innerHTML = `<span>${r.date}(${r.weekday})${depHtml}${noteHtml}</span><strong>残${r.balanceText}</strong>`;
+        li.innerHTML = `<span>${shortDate}(${r.weekday})${depHtml}</span><strong>残${r.balanceText}</strong>`;
         historyListEl.appendChild(li);
       });
     }
