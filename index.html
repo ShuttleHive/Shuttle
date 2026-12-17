@@ -124,13 +124,22 @@
   .balance-label { font-size: 13px; color: #1B4F72; font-weight: bold; }
   .balance-value { font-size: 22px; color: #1B4F72; font-weight: bold; }
 
-  .history-list {
+  .history-grid {
+    display: grid;
+    grid-template-columns: 1.18fr 0.82fr;
+    gap: 0 14px;
+  }
+  .history-col {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: 1.08fr 0.92fr;
-    gap: 6px 20px;
+  }
+  .history-col-left {
+    padding-right: 10px;
+    border-right: 1px solid #E5E9EF;
+  }
+  .history-col-right {
+    padding-left: 2px;
   }
   .history-item {
     font-size: 12px;
@@ -142,12 +151,8 @@
     gap: 4px;
     white-space: nowrap;
   }
-  .history-item:nth-child(odd) {
-    padding-right: 10px;
-    border-right: 1px solid #E5E9EF;
-  }
-  .history-item:nth-child(even) {
-    padding-left: 4px;
+  .history-item:last-child {
+    border-bottom: none;
   }
   .history-plus { color: #1E8449; font-weight: bold; font-size: 11px; }
 
@@ -224,7 +229,10 @@
         <span class="balance-value" id="feeBalanceText">-</span>
       </div>
       <div id="feeEmptyMsg" class="sub-note hidden">現在の会費記録はまだありません。</div>
-      <ul class="history-list" id="feeHistoryList"></ul>
+      <div class="history-grid" id="feeHistoryGrid">
+        <ul class="history-col history-col-left" id="feeHistoryLeft"></ul>
+        <ul class="history-col history-col-right" id="feeHistoryRight"></ul>
+      </div>
     </div>
   </div>
 </div>
@@ -295,6 +303,17 @@
     return String(dateStr).replace(/^\d{4}\//, '');
   }
 
+  function createHistoryItemElement(r) {
+    const li = document.createElement('li');
+    li.className = 'history-item';
+    const shortDate = formatShortDate(r.date);
+    const depHtml = r.deposit && Number(r.deposit) !== 0
+      ? ` <span class="history-plus">(+${Number(r.deposit).toLocaleString()})</span>`
+      : '';
+    li.innerHTML = `<span>${shortDate}(${r.weekday})${depHtml}</span><strong>残${r.balanceText}</strong>`;
+    return li;
+  }
+
   function renderDashboard(data) {
     document.getElementById('loadingBox').classList.add('hidden');
     document.getElementById('mainContent').classList.remove('hidden');
@@ -345,24 +364,23 @@
 
     const fee = data.fee || {};
     document.getElementById('feeBalanceText').textContent = fee.balanceText || '0円';
-    const historyListEl = document.getElementById('feeHistoryList');
+    const leftListEl = document.getElementById('feeHistoryLeft');
+    const rightListEl = document.getElementById('feeHistoryRight');
     const feeEmptyEl = document.getElementById('feeEmptyMsg');
-    historyListEl.innerHTML = '';
+    leftListEl.innerHTML = '';
+    rightListEl.innerHTML = '';
 
     const records = fee.records || [];
     if (!records.length) {
       feeEmptyEl.classList.remove('hidden');
     } else {
       feeEmptyEl.classList.add('hidden');
-      records.forEach(r => {
-        const li = document.createElement('li');
-        li.className = 'history-item';
-        const shortDate = formatShortDate(r.date);
-        const depHtml = r.deposit && Number(r.deposit) !== 0
-          ? ` <span class="history-plus">(+${Number(r.deposit).toLocaleString()})</span>`
-          : '';
-        li.innerHTML = `<span>${shortDate}(${r.weekday})${depHtml}</span><strong>残${r.balanceText}</strong>`;
-        historyListEl.appendChild(li);
+      const half = Math.ceil(records.length / 2);
+      records.slice(0, half).forEach(r => {
+        leftListEl.appendChild(createHistoryItemElement(r));
+      });
+      records.slice(half).forEach(r => {
+        rightListEl.appendChild(createHistoryItemElement(r));
       });
     }
   }
