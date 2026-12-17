@@ -200,31 +200,12 @@
   .alert-warn { background: #FDEDEC; color: #922B21; border: 1px solid #F5B7B1; }
   .alert-info { background: #EBF5FB; color: #1B4F72; border: 1px solid #AED6F1; }
 
-  /* スケルトン（枠先出し・読み込み中表現） */
-  @keyframes skeletonPulse {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+  .loading-overlay {
+    text-align: center;
+    padding: 36px 16px;
+    color: #555;
+    font-size: 14px;
   }
-  .skel-bar {
-    height: 14px;
-    border-radius: 6px;
-    background: linear-gradient(90deg, #E8EEF5 25%, #F5F8FB 50%, #E8EEF5 75%);
-    background-size: 200% 100%;
-    animation: skeletonPulse 1.3s ease-in-out infinite;
-  }
-  .skel-bar-sm { width: 42%; height: 12px; }
-  .skel-bar-md { width: 78%; margin-top: 6px; }
-  .skel-bar-lg { width: 92px; height: 22px; }
-  .skel-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 7px 0;
-    border-bottom: 1px solid #F0F2F5;
-  }
-  .skel-row:last-child { border-bottom: none; }
-  .skel-cell { width: 45%; height: 12px; }
-
   .hidden { display: none; }
 </style>
 </head>
@@ -236,52 +217,13 @@
       <div class="user" id="userNameText">読み込み中...</div>
     </div>
     <div class="banner-right">
-      <div class="status-pill" id="myStatusBadge">取得中</div>
-      <div class="updated-at" id="liffUpdatedAt">最新データ取得中...</div>
+      <div class="status-pill" id="myStatusBadge">未回答</div>
+      <div class="updated-at" id="liffUpdatedAt"></div>
     </div>
   </div>
 
-  <div id="loadingBox">
-    <div class="card">
-      <div class="card-title">
-        <span>練習出欠回答状況</span>
-        <span style="font-size:12px;color:#888;">取得中...</span>
-      </div>
-      <p class="sub-note">練習日当日18:00までに回答してください（4名未満はお休み）。</p>
-      <div class="btn-group">
-        <button class="vote-btn btn-join" disabled>参加</button>
-        <button class="vote-btn btn-decline" disabled>不参加</button>
-        <button class="vote-btn btn-maybe" disabled>未定</button>
-      </div>
-      <div class="member-section">
-        <div class="skel-bar skel-bar-sm"></div>
-        <div class="skel-bar skel-bar-md"></div>
-        <div class="skel-bar skel-bar-sm" style="margin-top:10px;"></div>
-        <div class="skel-bar skel-bar-md"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span>会費残高・履歴</span>
-      </div>
-      <div class="balance-box">
-        <span class="balance-label">現在の残高</span>
-        <div class="skel-bar skel-bar-lg"></div>
-      </div>
-      <div class="history-grid">
-        <div class="history-col history-col-left">
-          <div class="skel-row"><div class="skel-bar skel-cell"></div><div class="skel-bar skel-cell"></div></div>
-          <div class="skel-row"><div class="skel-bar skel-cell"></div><div class="skel-bar skel-cell"></div></div>
-          <div class="skel-row"><div class="skel-bar skel-cell"></div><div class="skel-bar skel-cell"></div></div>
-        </div>
-        <div class="history-col history-col-right">
-          <div class="skel-row"><div class="skel-bar skel-cell"></div><div class="skel-bar skel-cell"></div></div>
-          <div class="skel-row"><div class="skel-bar skel-cell"></div><div class="skel-bar skel-cell"></div></div>
-          <div class="skel-row"><div class="skel-bar skel-cell"></div><div class="skel-bar skel-cell"></div></div>
-        </div>
-      </div>
-    </div>
+  <div id="loadingBox" class="card loading-overlay">
+    データを取得しています...
   </div>
 
   <div id="mainContent" class="hidden">
@@ -356,7 +298,7 @@
       await fetchDashboard();
     } catch (err) {
       document.getElementById('loadingBox').innerHTML =
-        '<div class="card"><div class="alert alert-warn" style="margin-bottom:0;">LINE情報の取得に失敗しました。LINEアプリ内から開いてください。</div></div>';
+        '<div class="alert alert-warn">LINE情報の取得に失敗しました。LINEアプリ内から開いてください。</div>';
     }
   });
 
