@@ -149,6 +149,12 @@
       white-space: nowrap;
     }
 
+    .date-day {
+      display: inline-block;
+      min-width: 44px;
+      font-variant-numeric: tabular-nums;
+    }
+
     .badge {
       display: inline-block;
       padding: 3px 9px;
@@ -246,6 +252,13 @@
         .replace(/'/g, '&#39;');
     }
 
+    function formatAlignedDateLabel(label) {
+      const text = String(label ?? '').trim();
+      const match = text.match(/^(\d+\/\d+)(.*)$/);
+      if (!match) return escapeHtml(text);
+      return `<span class="date-day">${escapeHtml(match[1])}</span>${escapeHtml(match[2])}`;
+    }
+
     function badgeClass(type) {
       switch (type) {
         case 'on': return 'badge badge-on';
@@ -277,7 +290,7 @@
       const html = data.sections.map(sec => {
         const rowsHtml = (sec.items || []).map(item => `
           <tr class="${rowClass(item.statusType)}">
-            <td class="date-cell">${escapeHtml(item.dateLabel)}</td>
+            <td class="date-cell">${formatAlignedDateLabel(item.dateLabel)}</td>
             <td><span class="${badgeClass(item.statusType)}">${escapeHtml(item.statusLabel)}</span></td>
             <td class="count-cell ${item.isCountBold ? 'count-bold' : ''}">${escapeHtml(item.countText)}</td>
           </tr>
