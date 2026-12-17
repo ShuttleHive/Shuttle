@@ -130,7 +130,7 @@
     padding: 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px 14px;
+    gap: 6px 24px;
   }
   .history-item {
     font-size: 12px;
@@ -141,6 +141,10 @@
     align-items: center;
     gap: 4px;
     white-space: nowrap;
+  }
+  .history-item:nth-child(odd) {
+    padding-right: 10px;
+    border-right: 1px solid #E5E9EF;
   }
   .history-plus { color: #1E8449; font-weight: bold; font-size: 11px; }
 
