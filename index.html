@@ -125,9 +125,20 @@
   .balance-value { font-size: 22px; color: #1B4F72; font-weight: bold; }
 
   .history-grid {
+    position: relative;
     display: grid;
-    grid-template-columns: 1.18fr 0.82fr;
-    gap: 0 14px;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .history-grid::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 50%;
+    width: 1px;
+    background: #E5E9EF;
+    transform: translateX(-0.5px);
   }
   .history-col {
     list-style: none;
@@ -135,11 +146,10 @@
     padding: 0;
   }
   .history-col-left {
-    padding-right: 10px;
-    border-right: 1px solid #E5E9EF;
+    padding-right: 12px;
   }
   .history-col-right {
-    padding-left: 2px;
+    padding-left: 12px;
   }
   .history-item {
     font-size: 12px;
