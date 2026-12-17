@@ -158,8 +158,17 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     white-space: nowrap;
+  }
+  .history-date {
+    display: inline-block;
+    min-width: 56px;
+    font-variant-numeric: tabular-nums;
+  }
+  .history-bal {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
   }
   .history-item:last-child {
     border-bottom: none;
@@ -320,7 +329,7 @@
     const depHtml = r.deposit && Number(r.deposit) !== 0
       ? ` <span class="history-plus">(+${Number(r.deposit).toLocaleString()})</span>`
       : '';
-    li.innerHTML = `<span>${shortDate}(${r.weekday})${depHtml}</span><strong>残${r.balanceText}</strong>`;
+    li.innerHTML = `<span class="history-date">${shortDate}(${r.weekday})${depHtml}</span><strong class="history-bal">残${r.balanceText}</strong>`;
     return li;
   }
 
