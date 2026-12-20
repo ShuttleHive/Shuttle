@@ -236,12 +236,9 @@
         }
         if (liff.isInClient && liff.isInClient()) {
           liff.closeWindow();
-        } else {
-          alert('管理者画面（4分割）に切り替えました。');
-          if (btn) {
-            btn.disabled = false;
-            btn.textContent = '管理者メニュー（4分割）に戻す';
-          }
+        } else if (btn) {
+          btn.disabled = false;
+          btn.textContent = '管理者メニュー（4分割）に戻す';
         }
       } catch (err) {
         alert('通信エラーが発生しました。');
