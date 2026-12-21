@@ -1,16 +1,17 @@
-name: Sample Workflow
+name: Daily Practice Off Notification (18:00 JST)
 
 on:
-  push:
-    branches: [ "main" ]
-  workflow_dispatch:
+  schedule:
+    # 日本時間 18:00（UTC 09:00）に毎日実行（GAS側で火・金および休み・人数を判定）
+    - cron: '0 9 * * *'
+  workflow_dispatch: # 手動テスト用
 
 jobs:
-  run-job:
+  trigger-gas:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run command
-        run: echo "Hello GitHub Actions"
+      - name: Call GAS Web App
+        env:
+          GAS_URL: ${{ secrets.GAS_WEBHOOK_URL }}
+        run: |
+          curl -fsSL -L -X GET "${GAS_URL}?action=check18"
