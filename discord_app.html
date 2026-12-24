@@ -1,285 +1,67 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shuttle Hive 出欠・会費</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
-      background: #f2f4f7;
-      color: #222;
-      padding: 12px;
-      padding-bottom: 40px;
-    }
-    .header {
-      background: #1B4F72;
-      color: #fff;
-      padding: 14px 16px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-    }
-    .header h1 { font-size: 17px; margin-bottom: 4px; }
-    .header p { font-size: 12px; opacity: 0.9; }
+// ==========================================
+// Shuttle Hive (SHBC) Discord通知テスト用スクリプト
+// ==========================================
 
-    .tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .tab-btn {
-      flex: 1;
-      padding: 11px 6px;
-      border: none;
-      border-radius: 10px;
-      background: #dce3ea;
-      color: #333;
-      font-size: 13px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: #1B4F72;
-      color: #fff;
-    }
+const DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/1585427575168172173/qbtPU5LwG2wZgaX9ef5mYNrgai1PpHaEvOadtcap2E3qMjrQEp3o3ZKw6jCCXjvRPPSW';
+const DISCORD_APP_URL = 'https://shuttlehive.github.io/Shuttle/discord_app.html';
+const DISCORD_SCHEDULE_URL = 'https://shuttlehive.github.io/Shuttle/schedule.html';
 
-    .card {
-      background: #fff;
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-      margin-bottom: 12px;
-    }
-    .hidden { display: none; }
+function postToDiscordWebhook_(payload) {
+  const options = {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  };
 
-    .member-select {
-      width: 100%;
-      padding: 10px;
-      font-size: 15px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-      margin-top: 6px;
-      background: #fff;
-    }
+  const res = UrlFetchApp.fetch(DISCORD_WEBHOOK_URL, options);
+  const code = res.getResponseCode();
+  const body = res.getContentText();
 
-    .date-badge {
-      display: inline-block;
-      background: #e8f1f8;
-      color: #1B4F72;
-      font-weight: bold;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 14px;
-      margin-bottom: 8px;
-    }
-    .status-line {
-      font-size: 14px;
-      margin-bottom: 12px;
-      color: #444;
-    }
-    .vote-btns {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .vote-btn {
-      flex: 1;
-      padding: 14px 4px;
-      border: none;
-      border-radius: 10px;
-      color: #fff;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .btn-join { background: #27AE60; }
-    .btn-decline { background: #E74C3C; }
-    .btn-maybe { background: #7F8C8D; }
-    .vote-btn.selected {
-      outline: 3px solid #1B4F72;
-      outline-offset: 2px;
-    }
+  Logger.log('Status: ' + code);
+  Logger.log('Body: ' + body);
 
-    .list-box {
-      background: #f8fafc;
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 13px;
-      line-height: 1.6;
-    }
+  if (code === 429) {
+    Logger.log('レート制限（429）に当たりました。少し時間を置いてから再実行してください。');
+  }
+}
 
-    .balance-box {
-      text-align: center;
-      padding: 14px;
-      background: #e8f6ee;
-      border-radius: 10px;
-      margin-bottom: 14px;
-    }
-    .balance-label { font-size: 12px; color: #1E8449; font-weight: bold; }
-    .balance-amount { font-size: 28px; font-weight: bold; color: #1E8449; margin-top: 4px; }
+function testDiscordNotify() {
+  const payload = {
+    username: 'Shuttle Hive Bot',
+    content: [
+      '@everyone',
+      '🏸 **練習参加確認【テスト通知】**',
+      '日時：明日 19:00〜21:00',
+      '現在の参加予定：7名（開催予定）',
+      '※当日18:00までに回答をお願いします（4名未満でお休み）。'
+    ].join('\n')
+  };
 
-    .history-item {
-      display: flex;
-      justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid #eee;
-      font-size: 13px;
-    }
-    .history-item:last-child { border-bottom: none; }
-    .plus { color: #1E8449; font-weight: bold; }
-    .minus { color: #555; }
+  postToDiscordWebhook_(payload);
+}
 
-    .note {
-      font-size: 11px;
-      color: #777;
-      text-align: center;
-      margin-top: 8px;
-    }
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #222;
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 20px;
-      font-size: 13px;
-      display: none;
-    }
-  </style>
-</head>
-<body>
-
-  <div class="header">
-    <h1>🏸 Shuttle Hive（テスト画面）</h1>
-    <p>Discordから直接開く専用ページ（LINE不要）</p>
-  </div>
-
-  <!-- メンバー選択（初回だけ選ぶ想定） -->
-  <div class="card">
-    <label style="font-size:12px;font-weight:bold;color:#555;">表示するメンバー（テスト用）</label>
-    <select id="memberSelect" class="member-select" onchange="changeMember()">
-      <option value="川村">川村</option>
-      <option value="佐藤">佐藤</option>
-      <option value="鈴木">鈴木</option>
-    </select>
-  </div>
-
-  <!-- 3タブ切り替え -->
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('attendance', this)">✅ 出欠回答</button>
-    <button class="tab-btn" onclick="switchTab('fee', this)">💰 会費残高</button>
-    <button class="tab-btn" onclick="switchTab('schedule', this)">📅 2ヶ月予定</button>
-  </div>
-
-  <!-- タブ1：出欠回答 -->
-  <div id="tab-attendance" class="card">
-    <div class="date-badge">12/25（金）19:00〜21:00</div>
-    <p class="status-line">
-      あなたの現在の回答：<strong id="myStatus">未回答</strong>
-    </p>
-    <div class="vote-btns">
-      <button class="vote-btn btn-join" id="btn-join" onclick="vote('参加')">参加</button>
-      <button class="vote-btn btn-decline" id="btn-decline" onclick="vote('不参加')">不参加</button>
-      <button class="vote-btn btn-maybe" id="btn-maybe" onclick="vote('未定')">未定</button>
-    </div>
-    <div class="list-box">
-      <div><strong>参加（<span id="joinCount">6</span>名）：</strong><span id="joinList">佐藤、鈴木、高橋、田中、渡辺、伊藤</span></div>
-      <div style="margin-top:4px;"><strong>不参加（1名）：</strong>山本</div>
-      <div style="margin-top:4px;"><strong>未定（0名）：</strong>なし</div>
-    </div>
-    <p class="note">※本番ではこのボタンを押すとスプレッドシートへ自動記帳されます</p>
-  </div>
-
-  <!-- タブ2：会費残高・履歴 -->
-  <div id="tab-fee" class="card hidden">
-    <div class="balance-box">
-      <div class="balance-label" id="feeMemberTitle">川村 さんの現在の残高</div>
-      <div class="balance-amount" id="feeBalance">3,500円</div>
-    </div>
-    <div style="font-size:13px;font-weight:bold;margin-bottom:6px;">▼ 直近の履歴</div>
-    <div id="feeHistory"></div>
-  </div>
-
-  <!-- タブ3：2ヶ月予定 -->
-  <div id="tab-schedule" class="card hidden">
-    <p style="font-size:13px;margin-bottom:10px;color:#444;">
-      現在運用中の2ヶ月予定ページをここにそのまま表示・連携できます。
-    </p>
-    <a href="https://shuttlehive.github.io/Shuttle/schedule.html"
-       style="display:block;text-align:center;background:#1B4F72;color:#fff;text-decoration:none;padding:12px;border-radius:10px;font-weight:bold;">
-      📅 実際の2ヶ月予定を開く
-    </a>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <script>
-    const dummyFeeData = {
-      '川村': {
-        balance: '3,500円',
-        history: [
-          { date: '12/18(金)', desc: '練習参加', amount: '-500円', cls: 'minus' },
-          { date: '12/11(金)', desc: '練習参加', amount: '-500円', cls: 'minus' },
-          { date: '12/04(金)', desc: '会費入金', amount: '+5,000円', cls: 'plus' }
-        ]
-      },
-      '佐藤': {
-        balance: '1,000円',
-        history: [
-          { date: '12/18(金)', desc: '練習参加', amount: '-500円', cls: 'minus' },
-          { date: '12/15(火)', desc: '練習参加', amount: '-500円', cls: 'minus' }
-        ]
-      },
-      '鈴木': {
-        balance: '0円',
-        history: [
-          { date: '12/11(金)', desc: '練習参加', amount: '-500円', cls: 'minus' }
-        ]
+function testDiscordDirectPage() {
+  const payload = {
+    username: 'Shuttle Hive Bot',
+    content: [
+      '@everyone 明日の練習リマインドです。',
+      '',
+      '## [✅ 出欠回答・💰 会費残高を開く](' + DISCORD_APP_URL + ')',
+      '',
+      '## [📅 2ヶ月分の練習予定を見る](' + DISCORD_SCHEDULE_URL + ')'
+    ].join('\n'),
+    embeds: [
+      {
+        title: '🏸 練習参加確認｜12/25（金）',
+        description: '練習日当日18時までに回答してください。\n**4名未満の場合はお休みとなります。**',
+        color: 0x1b4f72,
+        footer: {
+          text: 'Shuttle Hive (SHBC) 自動通知'
+        }
       }
-    };
+    ]
+  };
 
-    function switchTab(name, btn) {
-      document.getElementById('tab-attendance').classList.add('hidden');
-      document.getElementById('tab-fee').classList.add('hidden');
-      document.getElementById('tab-schedule').classList.add('hidden');
-      document.getElementById('tab-' + name).classList.remove('hidden');
-
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
-
-    function changeMember() {
-      const name = document.getElementById('memberSelect').value;
-      const data = dummyFeeData[name];
-      document.getElementById('feeMemberTitle').textContent = name + ' さんの現在の残高';
-      document.getElementById('feeBalance').textContent = data.balance;
-
-      const histEl = document.getElementById('feeHistory');
-      histEl.innerHTML = data.history.map(item => `
-        <div class="history-item">
-          <span>${item.date} ${item.desc}</span>
-          <span class="${item.cls}">${item.amount}</span>
-        </div>
-      `).join('');
-    }
-
-    function vote(status) {
-      document.getElementById('myStatus').textContent = status;
-      document.querySelectorAll('.vote-btn').forEach(b => b.classList.remove('selected'));
-      if (status === '参加') document.getElementById('btn-join').classList.add('selected');
-      if (status === '不参加') document.getElementById('btn-decline').classList.add('selected');
-      if (status === '未定') document.getElementById('btn-maybe').classList.add('selected');
-
-      const toast = document.getElementById('toast');
-      toast.textContent = '【' + status + '】に仮更新しました（テスト）';
-      toast.style.display = 'block';
-      setTimeout(() => { toast.style.display = 'none'; }, 1800);
-    }
-
-    changeMember();
-  </script>
-</body>
-</html>
+  postToDiscordWebhook_(payload);
+}
