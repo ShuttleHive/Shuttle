@@ -1,0 +1,29 @@
+name: Discord Notify Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  send-discord:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send test card to Discord
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          curl -sS -X POST "$WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "username": "Shuttle Hive Bot",
+              "content": "@everyone 明日の練習リマインドです。\n\n## [✅ 出欠回答・💰 会費残高を開く](https://shuttlehive.github.io/Shuttle/discord_app.html)\n\n## [📅 2ヶ月分の練習予定を見る](https://shuttlehive.github.io/Shuttle/schedule.html)",
+              "embeds": [
+                {
+                  "title": "🏸 練習参加確認｜12/25（金）",
+                  "description": "練習日当日18時までに回答してください。\n**4名未満の場合はお休みとなります。**",
+                  "color": 1789810,
+                  "footer": {
+                    "text": "Shuttle Hive (SHBC) 自動通知"
+                  }
+                }
+              ]
+            }'
