@@ -128,6 +128,8 @@
       padding: 36px 12px;
       font-size: 14px;
       color: #666666;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
   </style>
 </head>
@@ -175,6 +177,22 @@
     let currentName = '';
     let currentDateStr = '';
 
+    function formatErrorDetail(err) {
+      if (!err) return '不明なエラー';
+      const parts = [];
+      if (err.code) parts.push(`code: ${err.code}`);
+      if (err.name) parts.push(`name: ${err.name}`);
+      if (err.message) parts.push(`message: ${err.message}`);
+      if (!parts.length) {
+        try {
+          parts.push(JSON.stringify(err));
+        } catch (_) {
+          parts.push(String(err));
+        }
+      }
+      return parts.join('\n');
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
       try {
         await liff.init({ liffId: LIFF_ID });
@@ -187,7 +205,8 @@
         currentName = profile.displayName || '';
         await loadDashboard();
       } catch (err) {
-        document.getElementById('loading').textContent = 'LIFFの初期化に失敗しました。';
+        document.getElementById('loading').textContent =
+          'LIFFの初期化に失敗しました。\n' + formatErrorDetail(err);
       }
     });
 
