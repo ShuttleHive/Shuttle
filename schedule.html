@@ -241,7 +241,7 @@
   </div>
 
   <script>
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyx9v-S0U0kfgk4U9zO56z4V71FctMUkIT2YaJeQoRNBGBhzg0w58j_00ExmON2Rd3Ktg/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzaCi26qjcSrWFgyVLk744Zg14a_onS1kGQbhHxhkh7UQzJe59h-ezoj8UdWJsIz6JvDA/exec';
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -323,7 +323,7 @@
       contentEl.innerHTML = '<div class="status-box">練習日程を読み込んでいます...</div>';
 
       try {
-        const res = await fetch(GAS_WEB_APP_URL);
+        const res = await fetch(GAS_WEB_APP_URL + '?action=schedule');
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
         }
