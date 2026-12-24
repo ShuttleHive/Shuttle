@@ -93,20 +93,23 @@
       font-size: 13px;
       margin-bottom: 10px;
     }
-    .info-note {
-      background: #eef6fc;
-      color: #1B4F72;
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      margin-top: 10px;
-      line-height: 1.5;
-    }
     .loading {
       text-align: center;
       color: #666;
       font-size: 13px;
       padding: 16px 0;
+    }
+    .raw-box {
+      margin-top: 12px;
+      background: #f4f6f8;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 11px;
+      color: #444;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 180px;
+      overflow: auto;
     }
   </style>
 </head>
@@ -138,12 +141,8 @@
       <p class="status-line">
         選択中のメンバー：<strong id="selectedMemberLabel">-</strong>
       </p>
-      <div class="list-box" id="scheduleSummaryBox">
-        データを読み込んでいます...
-      </div>
-      <div class="info-note">
-        ※現在GAS側の `members` / `liff` 専用API未反映のため、GASから取得できた予定・参加者データをもとに表示しています。出欠の変更や詳細な会費履歴は2ヶ月予定またはスプレッドシート側とあわせてご確認ください。
-      </div>
+      <div class="list-box" id="scheduleSummaryBox"></div>
+      <div class="raw-box" id="rawPreview"></div>
     </div>
   </div>
 
@@ -161,6 +160,7 @@
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyx9v-S0U0kfgk4U9zO56z4V71FctMUkIT2YaJeQoRNBGBhzg0w58j_00ExmON2Rd3Ktg/exec';
 
     let rawPayload = null;
+    let extractedItems = [];
 
     function showError(msg) {
       const box = document.getElementById('errorBox');
@@ -183,39 +183,35 @@
       btn.classList.add('active');
     }
 
-    function extractMembersFromPayload(data) {
-      const names = new Set();
-      if (Array.isArray(data.members)) {
-        data.members.forEach(m => {
-          if (typeof m === 'string' && m.trim()) names.add(m.trim());
-          else if (m && m.name) names.add(String(m.name).trim());
-        });
+    function collectScheduleObjects(node, out = []) {
+      if (!node || typeof node !== 'object') return out;
+      if (Array.isArray(node)) {
+        node.forEach(el => collectScheduleObjects(el, out));
+        return out;
       }
-      const schedules = Array.isArray(data.schedules) ? data.schedules
-        : Array.isArray(data.events) ? data.events
-        : Array.isArray(data.data) ? data.data
-        : [];
-
-      schedules.forEach(item => {
-        ['participants', 'attendees', 'join', 'members', 'going'].forEach(key => {
-          if (Array.isArray(item[key])) {
-            item[key].forEach(p => {
-              if (typeof p === 'string' && p.trim()) names.add(p.trim());
-              else if (p && p.name) names.add(String(p.name).trim());
-            });
-          }
-        });
+      const hasDate = ('date' in node) || ('dateStr' in node) || ('dateLabel' in node) || ('day' in node);
+      if (hasDate) {
+        out.push(node);
+      }
+      Object.values(node).forEach(val => {
+        if (val && typeof val === 'object') collectScheduleObjects(val, out);
       });
-
-      return Array.from(names);
+      return out;
     }
 
-    function getScheduleList(data) {
-      if (!data) return [];
-      if (Array.isArray(data.schedules)) return data.schedules;
-      if (Array.isArray(data.events)) return data.events;
-      if (Array.isArray(data.data)) return data.data;
-      return [];
+    function extractNamesFromItem(item) {
+      const names = [];
+      Object.entries(item).forEach(([k, v]) => {
+        if (Array.isArray(v)) {
+          v.forEach(entry => {
+            if (typeof entry === 'string' && entry.trim()) names.push(entry.trim());
+            else if (entry && typeof entry === 'object' && entry.name) names.push(String(entry.name).trim());
+          });
+        } else if (typeof v === 'string' && /member|join|attend|player|name|参加/i.test(k)) {
+          v.split(/[、,・/]/).map(s => s.trim()).filter(Boolean).forEach(n => names.push(n));
+        }
+      });
+      return Array.from(new Set(names));
     }
 
     async function initApp() {
@@ -224,15 +220,27 @@
         const res = await fetch(GAS_WEB_APP_URL);
         const json = await res.json();
         rawPayload = json;
+        extractedItems = collectScheduleObjects(json);
 
-        const members = extractMembersFromPayload(json);
+        const memberSet = new Set();
+        if (Array.isArray(json.members)) {
+          json.members.forEach(m => {
+            if (typeof m === 'string' && m.trim()) memberSet.add(m.trim());
+            else if (m && m.name) memberSet.add(String(m.name).trim());
+          });
+        }
+        extractedItems.forEach(item => {
+          extractNamesFromItem(item).forEach(n => memberSet.add(n));
+        });
+
+        const members = Array.from(memberSet);
         const select = document.getElementById('memberSelect');
         select.innerHTML = '';
 
         if (members.length === 0) {
           const opt = document.createElement('option');
           opt.value = '';
-          opt.textContent = 'メンバー名なし（予定を確認中）';
+          opt.textContent = '（名前一覧を自動抽出できませんでした）';
           select.appendChild(opt);
         } else {
           members.forEach(name => {
@@ -264,35 +272,35 @@
       const name = document.getElementById('memberSelect').value || '未選択';
       document.getElementById('selectedMemberLabel').textContent = name;
 
-      const list = getScheduleList(rawPayload);
       const box = document.getElementById('scheduleSummaryBox');
+      if (extractedItems.length > 0) {
+        const first = extractedItems[0];
+        const firstDate = first.dateLabel || first.date || first.dateStr || first.day || '直近予定';
+        document.getElementById('dateBadge').textContent = String(firstDate);
 
-      if (list.length > 0) {
-        const first = list[0];
-        const dateText = first.date || first.dateLabel || first.title || '直近予定';
-        document.getElementById('dateBadge').textContent = dateText;
-
-        box.innerHTML = list.slice(0, 5).map(item => {
-          const d = item.date || item.dateLabel || '';
-          const status = item.status || item.statusLabel || '';
-          const count = (typeof item.count === 'number') ? `（${item.count}名）` : '';
-          const pList = Array.isArray(item.participants) ? item.participants.join('、')
-            : Array.isArray(item.attendees) ? item.attendees.join('、')
-            : '';
-          const isJoined = name !== '未選択' && pList.includes(name);
-          const myMark = name !== '未選択' ? (isJoined ? ' ✅参加中' : ' —') : '';
+        box.innerHTML = extractedItems.slice(0, 6).map(item => {
+          const d = item.dateLabel || item.date || item.dateStr || item.day || '';
+          const status = item.status || item.statusLabel || item.state || '';
+          const count = (typeof item.count === 'number') ? `（${item.count}名）`
+            : (typeof item.joinCount === 'number') ? `（${item.joinCount}名）` : '';
+          const pList = extractNamesFromItem(item);
+          const joined = name !== '未選択' && pList.includes(name);
+          const mark = name !== '未選択' ? (joined ? ' ✅参加中' : ' —') : '';
 
           return `
             <div style="padding:8px 0;border-bottom:1px solid #e5e9ef;">
-              <div><strong>${d}</strong> ${status} ${count}<strong>${myMark}</strong></div>
-              ${pList ? `<div style="color:#555;font-size:12px;margin-top:2px;">参加者：${pList}</div>` : ''}
+              <div><strong>${d}</strong> ${status} ${count}<strong>${mark}</strong></div>
+              ${pList.length ? `<div style="color:#555;font-size:12px;margin-top:2px;">メンバー：${pList.join('、')}</div>` : ''}
             </div>
           `;
         }).join('');
       } else {
-        document.getElementById('dateBadge').textContent = '予定データ';
-        box.textContent = 'GASから返却されたデータ内に予定一覧が見つかりませんでした。';
+        document.getElementById('dateBadge').textContent = 'データ確認';
+        box.textContent = '日付付きの予定オブジェクトが見つかりませんでした。下の生データを確認してください。';
       }
+
+      document.getElementById('rawPreview').textContent =
+        JSON.stringify(rawPayload, null, 2).slice(0, 1200);
 
       document.getElementById('attLoading').classList.add('hidden');
       document.getElementById('attContent').classList.remove('hidden');
