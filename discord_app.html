@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shuttle Hive 出欠・会費</title>
+  <title>Shuttle Hive 出欠・予定</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -85,6 +85,25 @@
       font-size: 13px;
       line-height: 1.7;
     }
+    .sched-row {
+      padding: 9px 0;
+      border-bottom: 1px solid #e5e9ef;
+    }
+    .sched-row:last-child { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin-left: 6px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .tag-join {
+      background: #dcfce7;
+      color: #166534;
+    }
     .error-msg {
       background: #fdecea;
       color: #b71c1c;
@@ -99,25 +118,13 @@
       font-size: 13px;
       padding: 16px 0;
     }
-    .raw-box {
-      margin-top: 12px;
-      background: #f4f6f8;
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 11px;
-      color: #444;
-      white-space: pre-wrap;
-      word-break: break-all;
-      max-height: 180px;
-      overflow: auto;
-    }
   </style>
 </head>
 <body>
 
   <div class="header">
     <h1>🏸 Shuttle Hive</h1>
-    <p>出欠・予定確認（GAS連携）</p>
+    <p>出欠・予定確認（GAS実データ連携）</p>
   </div>
 
   <div id="errorBox" class="error-msg hidden"></div>
@@ -130,7 +137,7 @@
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('attendance', this)">✅ 直近予定・状況</button>
+    <button class="tab-btn active" onclick="switchTab('attendance', this)">✅ 予定・参加状況</button>
     <button class="tab-btn" onclick="switchTab('schedule', this)">📅 2ヶ月予定</button>
   </div>
 
@@ -142,7 +149,6 @@
         選択中のメンバー：<strong id="selectedMemberLabel">-</strong>
       </p>
       <div class="list-box" id="scheduleSummaryBox"></div>
-      <div class="raw-box" id="rawPreview"></div>
     </div>
   </div>
 
@@ -159,7 +165,6 @@
   <script>
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyx9v-S0U0kfgk4U9zO56z4V71FctMUkIT2YaJeQoRNBGBhzg0w58j_00ExmON2Rd3Ktg/exec';
 
-    let rawPayload = null;
     let extractedItems = [];
 
     function showError(msg) {
@@ -201,14 +206,12 @@
 
     function extractNamesFromItem(item) {
       const names = [];
-      Object.entries(item).forEach(([k, v]) => {
-        if (Array.isArray(v)) {
-          v.forEach(entry => {
+      ['join', 'participants', 'attendees', 'members', 'going'].forEach(key => {
+        if (Array.isArray(item[key])) {
+          item[key].forEach(entry => {
             if (typeof entry === 'string' && entry.trim()) names.push(entry.trim());
             else if (entry && typeof entry === 'object' && entry.name) names.push(String(entry.name).trim());
           });
-        } else if (typeof v === 'string' && /member|join|attend|player|name|参加/i.test(k)) {
-          v.split(/[、,・/]/).map(s => s.trim()).filter(Boolean).forEach(n => names.push(n));
         }
       });
       return Array.from(new Set(names));
@@ -219,7 +222,6 @@
       try {
         const res = await fetch(GAS_WEB_APP_URL);
         const json = await res.json();
-        rawPayload = json;
         extractedItems = collectScheduleObjects(json);
 
         const memberSet = new Set();
@@ -240,7 +242,7 @@
         if (members.length === 0) {
           const opt = document.createElement('option');
           opt.value = '';
-          opt.textContent = '（名前一覧を自動抽出できませんでした）';
+          opt.textContent = '全員表示（参加者リスト未同梱）';
           select.appendChild(opt);
         } else {
           members.forEach(name => {
@@ -278,29 +280,28 @@
         const firstDate = first.dateLabel || first.date || first.dateStr || first.day || '直近予定';
         document.getElementById('dateBadge').textContent = String(firstDate);
 
-        box.innerHTML = extractedItems.slice(0, 6).map(item => {
+        box.innerHTML = extractedItems.slice(0, 8).map(item => {
           const d = item.dateLabel || item.date || item.dateStr || item.day || '';
-          const status = item.status || item.statusLabel || item.state || '';
+          const status = item.statusLabel || item.status || item.state || '';
           const count = (typeof item.count === 'number') ? `（${item.count}名）`
             : (typeof item.joinCount === 'number') ? `（${item.joinCount}名）` : '';
           const pList = extractNamesFromItem(item);
           const joined = name !== '未選択' && pList.includes(name);
-          const mark = name !== '未選択' ? (joined ? ' ✅参加中' : ' —') : '';
+          const markHtml = name !== '未選択'
+            ? (joined ? '<span class="tag tag-join">参加中</span>' : '<span class="tag">未参加</span>')
+            : '';
 
           return `
-            <div style="padding:8px 0;border-bottom:1px solid #e5e9ef;">
-              <div><strong>${d}</strong> ${status} ${count}<strong>${mark}</strong></div>
-              ${pList.length ? `<div style="color:#555;font-size:12px;margin-top:2px;">メンバー：${pList.join('、')}</div>` : ''}
+            <div class="sched-row">
+              <div><strong>${d}</strong> ${status} ${count}${markHtml}</div>
+              ${pList.length ? `<div style="color:#555;font-size:12px;margin-top:3px;">参加者：${pList.join('、')}</div>` : ''}
             </div>
           `;
         }).join('');
       } else {
-        document.getElementById('dateBadge').textContent = 'データ確認';
-        box.textContent = '日付付きの予定オブジェクトが見つかりませんでした。下の生データを確認してください。';
+        document.getElementById('dateBadge').textContent = '予定データ';
+        box.textContent = '予定データが見つかりませんでした。';
       }
-
-      document.getElementById('rawPreview').textContent =
-        JSON.stringify(rawPayload, null, 2).slice(0, 1200);
 
       document.getElementById('attLoading').classList.add('hidden');
       document.getElementById('attContent').classList.remove('hidden');
