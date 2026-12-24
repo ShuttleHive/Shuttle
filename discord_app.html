@@ -78,69 +78,12 @@
       margin-bottom: 12px;
       color: #444;
     }
-    .vote-btns {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .vote-btn {
-      flex: 1;
-      padding: 14px 4px;
-      border: none;
-      border-radius: 10px;
-      color: #fff;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .vote-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-    .btn-join { background: #27AE60; }
-    .btn-decline { background: #E74C3C; }
-    .btn-maybe { background: #7F8C8D; }
-    .vote-btn.selected {
-      outline: 3px solid #1B4F72;
-      outline-offset: 2px;
-    }
-
     .list-box {
       background: #f8fafc;
       border-radius: 8px;
-      padding: 10px;
+      padding: 12px;
       font-size: 13px;
       line-height: 1.7;
-    }
-
-    .balance-box {
-      text-align: center;
-      padding: 14px;
-      background: #e8f6ee;
-      border-radius: 10px;
-      margin-bottom: 14px;
-    }
-    .balance-label { font-size: 12px; color: #1E8449; font-weight: bold; }
-    .balance-amount { font-size: 28px; font-weight: bold; color: #1E8449; margin-top: 4px; }
-
-    .history-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid #eee;
-      font-size: 13px;
-      gap: 8px;
-    }
-    .history-item:last-child { border-bottom: none; }
-    .plus { color: #1E8449; font-weight: bold; }
-    .minus { color: #555; }
-
-    .loading {
-      text-align: center;
-      color: #666;
-      font-size: 13px;
-      padding: 16px 0;
     }
     .error-msg {
       background: #fdecea;
@@ -150,18 +93,20 @@
       font-size: 13px;
       margin-bottom: 10px;
     }
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #222;
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 20px;
+    .info-note {
+      background: #eef6fc;
+      color: #1B4F72;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+    .loading {
+      text-align: center;
+      color: #666;
       font-size: 13px;
-      display: none;
-      z-index: 100;
+      padding: 16px 0;
     }
   </style>
 </head>
@@ -169,7 +114,7 @@
 
   <div class="header">
     <h1>🏸 Shuttle Hive</h1>
-    <p>出欠回答・会費残高・練習予定（実データ連携）</p>
+    <p>出欠・予定確認（GAS連携）</p>
   </div>
 
   <div id="errorBox" class="error-msg hidden"></div>
@@ -182,8 +127,7 @@
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('attendance', this)">✅ 出欠回答</button>
-    <button class="tab-btn" onclick="switchTab('fee', this)">💰 会費残高</button>
+    <button class="tab-btn active" onclick="switchTab('attendance', this)">✅ 直近予定・状況</button>
     <button class="tab-btn" onclick="switchTab('schedule', this)">📅 2ヶ月予定</button>
   </div>
 
@@ -192,31 +136,14 @@
     <div id="attContent" class="hidden">
       <div class="date-badge" id="dateBadge">-</div>
       <p class="status-line">
-        現在の回答：<strong id="myStatus">-</strong>
+        選択中のメンバー：<strong id="selectedMemberLabel">-</strong>
       </p>
-      <div id="lockNotice" class="error-msg hidden"></div>
-      <div class="vote-btns">
-        <button class="vote-btn btn-join" id="btn-join" onclick="sendVote('join')">参加</button>
-        <button class="vote-btn btn-decline" id="btn-decline" onclick="sendVote('decline')">不参加</button>
-        <button class="vote-btn btn-maybe" id="btn-maybe" onclick="sendVote('maybe')">未定</button>
+      <div class="list-box" id="scheduleSummaryBox">
+        データを読み込んでいます...
       </div>
-      <div class="list-box">
-        <div><strong>参加（<span id="joinCount">0</span>名）：</strong><span id="joinList">-</span></div>
-        <div style="margin-top:4px;"><strong>不参加（<span id="declineCount">0</span>名）：</strong><span id="declineList">-</span></div>
-        <div style="margin-top:4px;"><strong>未定（<span id="maybeCount">0</span>名）：</strong><span id="maybeList">-</span></div>
+      <div class="info-note">
+        ※現在GAS側の `members` / `liff` 専用API未反映のため、GASから取得できた予定・参加者データをもとに表示しています。出欠の変更や詳細な会費履歴は2ヶ月予定またはスプレッドシート側とあわせてご確認ください。
       </div>
-    </div>
-  </div>
-
-  <div id="tab-fee" class="card hidden">
-    <div id="feeLoading" class="loading">データを取得中...</div>
-    <div id="feeContent" class="hidden">
-      <div class="balance-box">
-        <div class="balance-label" id="feeMemberTitle">現在の残高</div>
-        <div class="balance-amount" id="feeBalance">0円</div>
-      </div>
-      <div style="font-size:13px;font-weight:bold;margin-bottom:6px;">▼ 直近の履歴（最新10件）</div>
-      <div id="feeHistory"></div>
     </div>
   </div>
 
@@ -230,12 +157,10 @@
     </a>
   </div>
 
-  <div id="toast" class="toast"></div>
-
   <script>
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyx9v-S0U0kfgk4U9zO56z4V71FctMUkIT2YaJeQoRNBGBhzg0w58j_00ExmON2Rd3Ktg/exec';
 
-    let currentData = null;
+    let rawPayload = null;
 
     function showError(msg) {
       const box = document.getElementById('errorBox');
@@ -249,16 +174,8 @@
       box.textContent = '';
     }
 
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.style.display = 'block';
-      setTimeout(() => { toast.style.display = 'none'; }, 2200);
-    }
-
     function switchTab(name, btn) {
       document.getElementById('tab-attendance').classList.add('hidden');
-      document.getElementById('tab-fee').classList.add('hidden');
       document.getElementById('tab-schedule').classList.add('hidden');
       document.getElementById('tab-' + name).classList.remove('hidden');
 
@@ -266,141 +183,122 @@
       btn.classList.add('active');
     }
 
-    async function loadMembers() {
+    function extractMembersFromPayload(data) {
+      const names = new Set();
+      if (Array.isArray(data.members)) {
+        data.members.forEach(m => {
+          if (typeof m === 'string' && m.trim()) names.add(m.trim());
+          else if (m && m.name) names.add(String(m.name).trim());
+        });
+      }
+      const schedules = Array.isArray(data.schedules) ? data.schedules
+        : Array.isArray(data.events) ? data.events
+        : Array.isArray(data.data) ? data.data
+        : [];
+
+      schedules.forEach(item => {
+        ['participants', 'attendees', 'join', 'members', 'going'].forEach(key => {
+          if (Array.isArray(item[key])) {
+            item[key].forEach(p => {
+              if (typeof p === 'string' && p.trim()) names.add(p.trim());
+              else if (p && p.name) names.add(String(p.name).trim());
+            });
+          }
+        });
+      });
+
+      return Array.from(names);
+    }
+
+    function getScheduleList(data) {
+      if (!data) return [];
+      if (Array.isArray(data.schedules)) return data.schedules;
+      if (Array.isArray(data.events)) return data.events;
+      if (Array.isArray(data.data)) return data.data;
+      return [];
+    }
+
+    async function initApp() {
+      clearError();
       try {
-        const res = await fetch(`${GAS_WEB_APP_URL}?action=members`);
+        const res = await fetch(GAS_WEB_APP_URL);
         const json = await res.json();
-        if (!json.ok || !json.members) {
-          throw new Error(json.error || 'メンバー一覧を取得できませんでした。');
-        }
+        rawPayload = json;
+
+        const members = extractMembersFromPayload(json);
         const select = document.getElementById('memberSelect');
         select.innerHTML = '';
-        json.members.forEach(name => {
-          const opt = document.createElement('option');
-          opt.value = name;
-          opt.textContent = name;
-          select.appendChild(opt);
-        });
 
-        const savedName = localStorage.getItem('sh_discord_member');
-        if (savedName && json.members.includes(savedName)) {
-          select.value = savedName;
+        if (members.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'メンバー名なし（予定を確認中）';
+          select.appendChild(opt);
+        } else {
+          members.forEach(name => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            select.appendChild(opt);
+          });
+          const savedName = localStorage.getItem('sh_discord_member');
+          if (savedName && members.includes(savedName)) {
+            select.value = savedName;
+          }
         }
-        loadDashboard();
+
+        renderView();
       } catch (err) {
-        showError('読み込みエラー：' + err.message);
+        document.getElementById('attLoading').classList.add('hidden');
+        showError('GASからのデータ取得に失敗しました：' + err.message);
       }
     }
 
     function onMemberChange() {
       const name = document.getElementById('memberSelect').value;
       if (name) localStorage.setItem('sh_discord_member', name);
-      loadDashboard();
+      renderView();
     }
 
-    async function loadDashboard() {
-      clearError();
-      const name = document.getElementById('memberSelect').value;
-      if (!name) return;
+    function renderView() {
+      const name = document.getElementById('memberSelect').value || '未選択';
+      document.getElementById('selectedMemberLabel').textContent = name;
 
-      document.getElementById('attLoading').classList.remove('hidden');
-      document.getElementById('attContent').classList.add('hidden');
-      document.getElementById('feeLoading').classList.remove('hidden');
-      document.getElementById('feeContent').classList.add('hidden');
+      const list = getScheduleList(rawPayload);
+      const box = document.getElementById('scheduleSummaryBox');
 
-      try {
-        const url = `${GAS_WEB_APP_URL}?action=liff&name=${encodeURIComponent(name)}`;
-        const res = await fetch(url);
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || 'データ取得に失敗しました。');
-        currentData = json;
-        renderDashboard(json);
-      } catch (err) {
-        showError('データ取得エラー：' + err.message);
-      }
-    }
+      if (list.length > 0) {
+        const first = list[0];
+        const dateText = first.date || first.dateLabel || first.title || '直近予定';
+        document.getElementById('dateBadge').textContent = dateText;
 
-    function renderDashboard(data) {
-      const p = data.practice;
-      const f = data.fee;
+        box.innerHTML = list.slice(0, 5).map(item => {
+          const d = item.date || item.dateLabel || '';
+          const status = item.status || item.statusLabel || '';
+          const count = (typeof item.count === 'number') ? `（${item.count}名）` : '';
+          const pList = Array.isArray(item.participants) ? item.participants.join('、')
+            : Array.isArray(item.attendees) ? item.attendees.join('、')
+            : '';
+          const isJoined = name !== '未選択' && pList.includes(name);
+          const myMark = name !== '未選択' ? (isJoined ? ' ✅参加中' : ' —') : '';
 
-      document.getElementById('dateBadge').textContent = p.dateLabel + ' 19:00〜21:00';
-      document.getElementById('myStatus').textContent = p.myStatus;
-
-      document.getElementById('joinCount').textContent = p.join.length;
-      document.getElementById('joinList').textContent = p.join.length ? p.join.join('、') : 'なし';
-      document.getElementById('declineCount').textContent = p.decline.length;
-      document.getElementById('declineList').textContent = p.decline.length ? p.decline.join('、') : 'なし';
-      document.getElementById('maybeCount').textContent = p.maybe.length;
-      document.getElementById('maybeList').textContent = p.maybe.length ? p.maybe.join('、') : 'なし';
-
-      document.querySelectorAll('.vote-btn').forEach(b => {
-        b.classList.remove('selected');
-        b.disabled = Boolean(p.locked);
-      });
-      if (p.myStatus === '参加') document.getElementById('btn-join').classList.add('selected');
-      if (p.myStatus === '不参加') document.getElementById('btn-decline').classList.add('selected');
-      if (p.myStatus === '未定') document.getElementById('btn-maybe').classList.add('selected');
-
-      const lockNotice = document.getElementById('lockNotice');
-      if (p.locked && p.lockMessage) {
-        lockNotice.textContent = p.lockMessage;
-        lockNotice.classList.remove('hidden');
+          return `
+            <div style="padding:8px 0;border-bottom:1px solid #e5e9ef;">
+              <div><strong>${d}</strong> ${status} ${count}<strong>${myMark}</strong></div>
+              ${pList ? `<div style="color:#555;font-size:12px;margin-top:2px;">参加者：${pList}</div>` : ''}
+            </div>
+          `;
+        }).join('');
       } else {
-        lockNotice.classList.add('hidden');
+        document.getElementById('dateBadge').textContent = '予定データ';
+        box.textContent = 'GASから返却されたデータ内に予定一覧が見つかりませんでした。';
       }
 
       document.getElementById('attLoading').classList.add('hidden');
       document.getElementById('attContent').classList.remove('hidden');
-
-      document.getElementById('feeMemberTitle').textContent = data.memberName + ' さんの現在の残高';
-      document.getElementById('feeBalance').textContent = f.hasRecord ? f.balanceText : '記録なし';
-
-      const histEl = document.getElementById('feeHistory');
-      if (!f.hasRecord || !f.records || f.records.length === 0) {
-        histEl.innerHTML = '<p style="font-size:13px;color:#666;padding:8px 0;">履歴はまだありません。</p>';
-      } else {
-        histEl.innerHTML = f.records.map(r => {
-          const depHtml = r.deposit ? `<span class="plus"> (+${Number(r.deposit).toLocaleString()}円)</span>` : '';
-          const noteHtml = r.note ? ` [${r.note}]` : '';
-          return `
-            <div class="history-item">
-              <span>${r.date}(${r.weekday})${depHtml}${noteHtml}</span>
-              <span class="minus">残 ${r.balanceText}</span>
-            </div>
-          `;
-        }).join('');
-      }
-
-      document.getElementById('feeLoading').classList.add('hidden');
-      document.getElementById('feeContent').classList.remove('hidden');
     }
 
-    async function sendVote(voteAction) {
-      if (!currentData || !currentData.practice) return;
-      const name = document.getElementById('memberSelect').value;
-      if (!name) return;
-
-      document.querySelectorAll('.vote-btn').forEach(b => b.disabled = true);
-      try {
-        const url = `${GAS_WEB_APP_URL}?action=liffVote&name=${encodeURIComponent(name)}&date=${encodeURIComponent(currentData.practice.dateStr)}&vote=${encodeURIComponent(voteAction)}`;
-        const res = await fetch(url);
-        const json = await res.json();
-        if (!json.ok) {
-          showError(json.error || '更新に失敗しました。');
-          document.querySelectorAll('.vote-btn').forEach(b => b.disabled = false);
-          return;
-        }
-        currentData = json;
-        renderDashboard(json);
-        showToast('【' + json.practice.myStatus + '】で更新しました');
-      } catch (err) {
-        showError('通信エラー：' + err.message);
-        document.querySelectorAll('.vote-btn').forEach(b => b.disabled = false);
-      }
-    }
-
-    loadMembers();
+    initApp();
   </script>
 </body>
 </html>
