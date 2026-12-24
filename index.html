@@ -171,30 +171,49 @@
 
   <script>
     const LIFF_ID = '2013223502-doJ7vzj4';
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyx9v-S0U0kfgk4U9zO56z4V71FctMUkIT2YaJeQoRNBGBhzg0w58j_00ExmON2Rd3Ktg/exec';
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxGGlj4A6C3HlD0YDgzBZOW5p3Rk7B1amToDRwP6T4QbsLFznJ_m6OyPPdZbs3QE8Lfvg/exec';
 
     let currentUid = '';
     let currentName = '';
     let currentDateStr = '';
 
-    function formatErrorDetail(err) {
-      if (!err) return '不明なエラー';
-      const parts = [];
-      if (err.code) parts.push(`code: ${err.code}`);
-      if (err.name) parts.push(`name: ${err.name}`);
-      if (err.message) parts.push(`message: ${err.message}`);
-      if (!parts.length) {
-        try {
-          parts.push(JSON.stringify(err));
-        } catch (_) {
-          parts.push(String(err));
+    function showFatalError(prefix, err) {
+      let detail = '';
+      try {
+        if (err && typeof err === 'object') {
+          detail = JSON.stringify({
+            name: err.name,
+            code: err.code,
+            message: err.message,
+            str: String(err),
+          });
+        } else {
+          detail = String(err);
         }
+      } catch (_) {
+        detail = String(err);
       }
-      return parts.join('\n');
+      const el = document.getElementById('loading');
+      if (el) {
+        el.style.display = 'block';
+        el.textContent = `${prefix}\n${detail}`;
+      }
     }
+
+    window.addEventListener('error', (event) => {
+      showFatalError('スクリプトエラー:', event.error || event.message || event);
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      showFatalError('非同期エラー:', event.reason || event);
+    });
 
     window.addEventListener('DOMContentLoaded', async () => {
       try {
+        if (typeof liff === 'undefined') {
+          showFatalError('LIFF SDKが読み込めていません', 'liff is undefined');
+          return;
+        }
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
           liff.login();
@@ -203,10 +222,15 @@
         const profile = await liff.getProfile();
         currentUid = profile.userId || '';
         currentName = profile.displayName || '';
+      } catch (err) {
+        showFatalError('LIFFの初期化に失敗しました。', err);
+        return;
+      }
+
+      try {
         await loadDashboard();
       } catch (err) {
-        document.getElementById('loading').textContent =
-          'LIFFの初期化に失敗しました。\n' + formatErrorDetail(err);
+        showFatalError('データの読み込みに失敗しました（GAS通信エラー）。', err);
       }
     });
 
