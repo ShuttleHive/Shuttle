@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>テスト表示 - Shuttle Hive 練習予定カレンダー</title>
+  <title>Shuttle Hive 練習予定カレンダー</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -13,18 +13,36 @@
       --text: #1f2937;
       --muted: #6b7280;
       --border: #e5e7eb;
-      --on-bg: #eafaf1;
-      --on-fg: #1e8449;
-      --confirmed-bg: #e8f8f5;
-      --confirmed-fg: #117864;
-      --today-bg: #fef9e7;
-      --today-fg: #9a7d0a;
-      --off-bg: #fdedec;
-      --off-fg: #922b21;
-      --past-bg: #f3f4f6;
-      --past-fg: #4b5563;
-      --cancel-bg: #f9ebea;
-      --cancel-fg: #78281f;
+
+      /* 参加者募集中（緑） */
+      --on-bg: #dcfce7;
+      --on-fg: #15803d;
+      --on-bd: #86efac;
+
+      /* 開催決定（青） */
+      --confirmed-bg: #dbeafe;
+      --confirmed-fg: #1d4ed8;
+      --confirmed-bd: #93c5fd;
+
+      /* 本日開催決定（黄・アンバー） */
+      --today-bg: #fef3c7;
+      --today-fg: #b45309;
+      --today-bd: #fcd34d;
+
+      /* 練習休み（赤） */
+      --off-bg: #fee2e2;
+      --off-fg: #b91c1c;
+      --off-bd: #fca5a5;
+
+      /* 開催済み（落ち着いたグレー） */
+      --past-bg: #e5e7eb;
+      --past-fg: #374151;
+      --past-bd: #d1d5db;
+
+      /* 中止（ローズ） */
+      --cancel-bg: #ffe4e6;
+      --cancel-fg: #be123c;
+      --cancel-bd: #fda4af;
     }
 
     * {
@@ -137,11 +155,15 @@
     }
 
     .schedule-table tr.row-off {
-      background: #fffafa;
+      background: #fff8f8;
     }
 
     .schedule-table tr.row-today {
-      background: #fffdf5;
+      background: #fffbeb;
+    }
+
+    .schedule-table tr.row-past {
+      color: #6b7280;
     }
 
     .date-cell {
@@ -157,42 +179,48 @@
 
     .badge {
       display: inline-block;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
-      line-height: 1.3;
+      line-height: 1.35;
+      border: 1px solid transparent;
     }
 
     .badge-on {
       background: var(--on-bg);
       color: var(--on-fg);
+      border-color: var(--on-bd);
     }
 
     .badge-confirmed {
       background: var(--confirmed-bg);
       color: var(--confirmed-fg);
+      border-color: var(--confirmed-bd);
     }
 
     .badge-today {
       background: var(--today-bg);
       color: var(--today-fg);
-      border: 1px solid #f4d03f;
+      border-color: var(--today-bd);
     }
 
     .badge-off {
       background: var(--off-bg);
       color: var(--off-fg);
+      border-color: var(--off-bd);
     }
 
     .badge-past {
       background: var(--past-bg);
       color: var(--past-fg);
+      border-color: var(--past-bd);
     }
 
     .badge-cancel {
       background: var(--cancel-bg);
       color: var(--cancel-fg);
+      border-color: var(--cancel-bd);
     }
 
     .count-cell {
@@ -259,20 +287,28 @@
       return `<span class="date-day">${escapeHtml(match[1])}</span>${escapeHtml(match[2])}`;
     }
 
-    function badgeClass(type) {
-      switch (type) {
-        case 'on': return 'badge badge-on';
-        case 'confirmed': return 'badge badge-confirmed';
-        case 'today': return 'badge badge-today';
-        case 'off': return 'badge badge-off';
-        case 'cancel': return 'badge badge-cancel';
-        default: return 'badge badge-past';
-      }
+    function resolveStatusKind(type, label) {
+      const t = String(type ?? '').toLowerCase();
+      const l = String(label ?? '');
+
+      if (t === 'cancel' || l.includes('中止')) return 'cancel';
+      if (t === 'off' || t === 'holiday' || l.includes('休み') || l.includes('休館')) return 'off';
+      if (t === 'today' || l.includes('本日')) return 'today';
+      if (t === 'confirmed' || l.includes('決定')) return 'confirmed';
+      if (t === 'on' || l.includes('募集')) return 'on';
+      if (t === 'past' || l.includes('済み')) return 'past';
+      return 'past';
     }
 
-    function rowClass(type) {
-      if (type === 'off') return 'row-off';
-      if (type === 'today') return 'row-today';
+    function badgeClass(type, label) {
+      return `badge badge-${resolveStatusKind(type, label)}`;
+    }
+
+    function rowClass(type, label) {
+      const kind = resolveStatusKind(type, label);
+      if (kind === 'off' || kind === 'cancel') return 'row-off';
+      if (kind === 'today') return 'row-today';
+      if (kind === 'past') return 'row-past';
       return '';
     }
 
@@ -289,9 +325,9 @@
 
       const html = data.sections.map(sec => {
         const rowsHtml = (sec.items || []).map(item => `
-          <tr class="${rowClass(item.statusType)}">
+          <tr class="${rowClass(item.statusType, item.statusLabel)}">
             <td class="date-cell">${formatAlignedDateLabel(item.dateLabel)}</td>
-            <td><span class="${badgeClass(item.statusType)}">${escapeHtml(item.statusLabel)}</span></td>
+            <td><span class="${badgeClass(item.statusType, item.statusLabel)}">${escapeHtml(item.statusLabel)}</span></td>
             <td class="count-cell ${item.isCountBold ? 'count-bold' : ''}">${escapeHtml(item.countText)}</td>
           </tr>
         `).join('');
