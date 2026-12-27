@@ -39,7 +39,7 @@
       --past-fg: #374151;
       --past-bd: #d1d5db;
 
-      /* 中止（濃い赤・ローズ） */
+      /* 中止（ローズ） */
       --cancel-bg: #ffe4e6;
       --cancel-fg: #be123c;
       --cancel-bd: #fda4af;
@@ -287,21 +287,28 @@
       return `<span class="date-day">${escapeHtml(match[1])}</span>${escapeHtml(match[2])}`;
     }
 
-    function badgeClass(type) {
-      switch (type) {
-        case 'on': return 'badge badge-on';
-        case 'confirmed': return 'badge badge-confirmed';
-        case 'today': return 'badge badge-today';
-        case 'off': return 'badge badge-off';
-        case 'cancel': return 'badge badge-cancel';
-        default: return 'badge badge-past';
-      }
+    function resolveStatusKind(type, label) {
+      const t = String(type ?? '').toLowerCase();
+      const l = String(label ?? '');
+
+      if (t === 'cancel' || l.includes('中止')) return 'cancel';
+      if (t === 'off' || t === 'holiday' || l.includes('休み') || l.includes('休館')) return 'off';
+      if (t === 'today' || l.includes('本日')) return 'today';
+      if (t === 'confirmed' || l.includes('決定')) return 'confirmed';
+      if (t === 'on' || l.includes('募集')) return 'on';
+      if (t === 'past' || l.includes('済み')) return 'past';
+      return 'past';
     }
 
-    function rowClass(type) {
-      if (type === 'off') return 'row-off';
-      if (type === 'today') return 'row-today';
-      if (type === 'past') return 'row-past';
+    function badgeClass(type, label) {
+      return `badge badge-${resolveStatusKind(type, label)}`;
+    }
+
+    function rowClass(type, label) {
+      const kind = resolveStatusKind(type, label);
+      if (kind === 'off' || kind === 'cancel') return 'row-off';
+      if (kind === 'today') return 'row-today';
+      if (kind === 'past') return 'row-past';
       return '';
     }
 
@@ -318,9 +325,9 @@
 
       const html = data.sections.map(sec => {
         const rowsHtml = (sec.items || []).map(item => `
-          <tr class="${rowClass(item.statusType)}">
+          <tr class="${rowClass(item.statusType, item.statusLabel)}">
             <td class="date-cell">${formatAlignedDateLabel(item.dateLabel)}</td>
-            <td><span class="${badgeClass(item.statusType)}">${escapeHtml(item.statusLabel)}</span></td>
+            <td><span class="${badgeClass(item.statusType, item.statusLabel)}">${escapeHtml(item.statusLabel)}</span></td>
             <td class="count-cell ${item.isCountBold ? 'count-bold' : ''}">${escapeHtml(item.countText)}</td>
           </tr>
         `).join('');
