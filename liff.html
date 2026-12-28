@@ -20,8 +20,6 @@
       --red-bg: #fee2e2;
       --amber: #b45309;
       --amber-bg: #fef3c7;
-      --blue: #1d4ed8;
-      --blue-bg: #dbeafe;
     }
 
     * { box-sizing: border-box; }
@@ -47,7 +45,7 @@
       border-radius: 14px;
       padding: 16px 18px;
       box-shadow: 0 6px 18px rgba(27, 79, 114, 0.16);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .header-top {
@@ -57,17 +55,8 @@
       gap: 8px;
     }
 
-    .header h1 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .user-name {
-      font-size: 13px;
-      color: #d6eaf8;
-      margin-top: 4px;
-    }
+    .header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .user-name { font-size: 13px; color: #d6eaf8; margin-top: 4px; }
 
     .reload-btn {
       background: rgba(255, 255, 255, 0.16);
@@ -78,6 +67,29 @@
       font-size: 12px;
       cursor: pointer;
       white-space: nowrap;
+    }
+
+    /* 管理者タブ */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
     }
 
     .card {
@@ -101,16 +113,8 @@
       align-items: center;
     }
 
-    .card-body {
-      padding: 14px 16px;
-    }
-
-    .date-title {
-      font-size: 17px;
-      font-weight: 700;
-      margin: 0 0 8px;
-      color: var(--primary-dark);
-    }
+    .card-body { padding: 14px 16px; }
+    .date-title { font-size: 17px; font-weight: 700; margin: 0 0 8px; color: var(--primary-dark); }
 
     .status-badge {
       display: inline-block;
@@ -144,21 +148,9 @@
       margin-bottom: 14px;
       font-size: 13px;
     }
-    .fee-banner.minus {
-      background: var(--red-bg);
-      border-color: #fecaca;
-      color: var(--red);
-    }
-    .fee-banner-title {
-      font-weight: 800;
-      font-size: 14px;
-      margin-bottom: 4px;
-    }
-    .fee-banner-sub {
-      font-size: 12px;
-      opacity: 0.9;
-      margin-top: 4px;
-    }
+    .fee-banner.minus { background: var(--red-bg); border-color: #fecaca; color: var(--red); }
+    .fee-banner-title { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+    .fee-banner-sub { font-size: 12px; opacity: 0.9; margin-top: 4px; }
 
     .vote-grid {
       display: grid;
@@ -176,11 +168,8 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.08s ease;
     }
-    .vote-btn:active { transform: scale(0.97); }
     .vote-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
     .vote-btn.join.active { background: var(--green); border-color: var(--green); color: #fff; }
     .vote-btn.decline.active { background: var(--red); border-color: var(--red); color: #fff; }
     .vote-btn.maybe.active { background: #d97706; border-color: #d97706; color: #fff; }
@@ -192,16 +181,9 @@
       padding: 10px 12px;
       font-size: 13px;
     }
-
-    .member-row {
-      margin-bottom: 6px;
-      line-height: 1.5;
-    }
+    .member-row { margin-bottom: 6px; line-height: 1.5; }
     .member-row:last-child { margin-bottom: 0; }
-    .member-label {
-      font-weight: 700;
-      margin-right: 4px;
-    }
+    .member-label { font-weight: 700; margin-right: 4px; }
 
     .balance-box {
       text-align: center;
@@ -209,10 +191,7 @@
       border-bottom: 1px solid #f0f2f5;
       margin-bottom: 12px;
     }
-    .balance-label {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .balance-label { font-size: 12px; color: var(--muted); }
     .balance-amount {
       font-size: 30px;
       font-weight: 800;
@@ -220,46 +199,68 @@
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
-    .balance-amount.minus {
-      color: var(--red);
-    }
+    .balance-amount.minus { color: var(--red); }
 
-    .history-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .history-item {
+    .history-list, .admin-list { list-style: none; margin: 0; padding: 0; }
+    .history-item, .admin-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 9px 0;
+      padding: 10px 0;
       border-bottom: 1px solid #f0f2f5;
-      font-size: 13px;
+      font-size: 14px;
       gap: 8px;
     }
-    .history-item:last-child { border-bottom: none; }
+    .history-item:last-child, .admin-item:last-child { border-bottom: none; }
     .h-left { flex: 1; }
-    .h-date { font-weight: 600; }
+    .h-date { font-weight: 600; font-size: 13px; }
     .h-note { font-size: 12px; color: var(--muted); }
     .h-right { text-align: right; white-space: nowrap; }
     .h-dep { font-size: 12px; color: var(--green); font-weight: 700; }
     .h-bal { font-weight: 700; font-variant-numeric: tabular-nums; }
 
-    .admin-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .admin-btn {
-      background: #eef4f9;
-      color: var(--primary-dark);
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 10px 8px;
+    .small-btn {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+    }
+    .small-btn.blue { background: var(--primary); }
+    .small-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .quick-btn {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .num-input {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
     }
 
     .center-box {
@@ -305,9 +306,16 @@
     <div class="header">
       <div class="header-top">
         <h1>Shuttle Hive 出欠・会費</h1>
-        <button class="reload-btn" type="button" onclick="loadDashboard()">更新</button>
+        <button class="reload-btn" type="button" onclick="refreshCurrentTab()">更新</button>
       </div>
       <div class="user-name" id="userLabel">読み込み中...</div>
+    </div>
+
+    <div id="tabBar" class="tab-bar" style="display:none;">
+      <button class="tab-btn" id="tab-home" type="button" onclick="switchTab('home')">出欠・自分</button>
+      <button class="tab-btn" id="tab-add" type="button" onclick="switchTab('add')">参加者追加</button>
+      <button class="tab-btn" id="tab-fee" type="button" onclick="switchTab('fee')">会費入金</button>
+      <button class="tab-btn" id="tab-balances" type="button" onclick="switchTab('balances')">残高一覧</button>
     </div>
 
     <div id="content">
@@ -324,8 +332,19 @@
 
     let currentUid = '';
     let currentName = '';
+    let isAdminUser = false;
     let isSubmitting = false;
     let joinFeeNotice = null;
+    let activeTab = 'home';
+    let selectedFeeMember = '';
+    let adminCache = null;
+
+    function getInitialTab() {
+      const params = new URLSearchParams(window.location.search);
+      const t = params.get('tab');
+      if (t === 'add' || t === 'fee' || t === 'balances') return t;
+      return 'home';
+    }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -340,7 +359,29 @@
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2200);
+      setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function updateTabUi() {
+      ['home', 'add', 'fee', 'balances'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn) btn.classList.toggle('active', t === activeTab);
+      });
+    }
+
+    async function switchTab(tab) {
+      activeTab = tab;
+      selectedFeeMember = '';
+      updateTabUi();
+      await refreshCurrentTab();
+    }
+
+    async function refreshCurrentTab() {
+      if (activeTab === 'home') {
+        await loadDashboard();
+      } else {
+        await loadAdminData();
+      }
     }
 
     function statusBadgeHtml(status) {
@@ -358,6 +399,10 @@
         contentEl.innerHTML = `<div class="error-box">${escapeHtml(data?.error || 'データの取得に失敗しました。')}</div>`;
         return;
       }
+
+      isAdminUser = Boolean(data.isAdmin);
+      document.getElementById('tabBar').style.display = isAdminUser ? 'grid' : 'none';
+      updateTabUi();
 
       userLabel.textContent = `${data.memberName || 'ゲスト'} さん${data.updatedAt ? ` ｜ 更新: ${data.updatedAt}` : ''}`;
 
@@ -383,7 +428,7 @@
         `;
       }
       if (!data.isRegistered) {
-        noticesHtml += `<div class="notice-box notice-warn">LINE名簿に未登録のため、出欠回答・会費照会ができません。<br>取得ID: <b>${escapeHtml(currentUid || '空')}</b><br>表示名: <b>${escapeHtml(currentName || '空')}</b></div>`;
+        noticesHtml += `<div class="notice-box notice-warn">LINE名簿に未登録のため、出欠回答・会費照会ができません。<br>取得ID: <b>${escapeHtml(currentUid || '空')}</b></div>`;
       }
       if (p.isHoliday) {
         noticesHtml += `<div class="notice-box notice-holiday">この日は練習お休みです${p.holidayReason ? `（${escapeHtml(p.holidayReason)}）` : ''}。</div>`;
@@ -415,18 +460,6 @@
       const balNum = Number(fee.balance || 0);
       const balClass = balNum < 0 ? 'balance-amount minus' : 'balance-amount';
 
-      const adminCardHtml = data.isAdmin ? `
-        <section class="card">
-          <div class="card-header">管理者メニュー切替</div>
-          <div class="card-body">
-            <div class="admin-row">
-              <button class="admin-btn" type="button" onclick="switchMenu('member')">メンバー表示</button>
-              <button class="admin-btn" type="button" onclick="switchMenu('admin')">管理者表示</button>
-            </div>
-          </div>
-        </section>
-      ` : '';
-
       contentEl.innerHTML = `
         <section class="card">
           <div class="card-header">
@@ -456,14 +489,112 @@
               <div class="balance-label">現在の残高</div>
               <div class="${balClass}">${escapeHtml(fee.balanceText || `${balNum.toLocaleString()}円`)}</div>
             </div>
-            <ul class="history-list">
-              ${historyHtml}
-            </ul>
+            <ul class="history-list">${historyHtml}</ul>
           </div>
         </section>
-
-        ${adminCardHtml}
       `;
+    }
+
+    function renderAdminTab(data) {
+      adminCache = data;
+      const contentEl = document.getElementById('content');
+      if (!data || !data.ok) {
+        contentEl.innerHTML = `<div class="error-box">${escapeHtml(data?.error || '管理者データの取得に失敗しました。')}</div>`;
+        return;
+      }
+
+      const members = Array.isArray(data.members) ? data.members : [];
+
+      if (activeTab === 'add') {
+        const unjoined = members.filter(m => !m.joined);
+        const listHtml = unjoined.length
+          ? unjoined.map(m => `
+              <li class="admin-item">
+                <div><b>${escapeHtml(m.name)}</b><div class="h-note">残高：${escapeHtml(m.balanceText)}</div></div>
+                <button class="small-btn" type="button" onclick="adminAdd('${escapeHtml(data.dateStr)}', '${escapeHtml(m.uid)}')">参加追加</button>
+              </li>
+            `).join('')
+          : '<li class="admin-item"><div class="h-note">全員参加登録済みです。</div></li>';
+
+        contentEl.innerHTML = `
+          <section class="card">
+            <div class="card-header">
+              <span>➕ 参加者を追加（${escapeHtml(data.dateLabel)}）</span>
+              <span class="status-badge st-join">現在 ${data.joinCount}名</span>
+            </div>
+            <div class="card-body">
+              <ul class="admin-list">${listHtml}</ul>
+            </div>
+          </section>
+        `;
+        return;
+      }
+
+      if (activeTab === 'fee') {
+        const sorted = [...members].sort((a, b) => (b.joined ? 1 : 0) - (a.joined ? 1 : 0));
+        const listHtml = sorted.map(m => {
+          const isOpen = selectedFeeMember === m.name;
+          return `
+            <li class="admin-item" style="display:block;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <b>${escapeHtml(m.name)}</b> ${m.joined ? '<span class="status-badge st-join">参加</span>' : ''}
+                  <div class="h-note">残高：${escapeHtml(m.balanceText)}</div>
+                </div>
+                <button class="small-btn blue" type="button" onclick="toggleFeeMember('${escapeHtml(m.name)}')">${isOpen ? '閉じる' : '入金'}</button>
+              </div>
+              ${isOpen ? `
+                <div class="quick-grid">
+                  <button class="quick-btn" type="button" onclick="adminDeposit('${escapeHtml(data.dateStr)}','${escapeHtml(m.name)}',500)">+500円</button>
+                  <button class="quick-btn" type="button" onclick="adminDeposit('${escapeHtml(data.dateStr)}','${escapeHtml(m.name)}',1000)">+1,000円</button>
+                  <button class="quick-btn" type="button" onclick="adminDeposit('${escapeHtml(data.dateStr)}','${escapeHtml(m.name)}',3000)">+3,000円</button>
+                  <button class="quick-btn" type="button" onclick="adminDeposit('${escapeHtml(data.dateStr)}','${escapeHtml(m.name)}',5000)">+5,000円</button>
+                </div>
+                <div class="input-row">
+                  <input class="num-input" id="customFeeAmt" type="number" placeholder="手入力（例: 2000）" />
+                  <button class="small-btn" type="button" onclick="adminDepositCustom('${escapeHtml(data.dateStr)}','${escapeHtml(m.name)}')">登録</button>
+                </div>
+              ` : ''}
+            </li>
+          `;
+        }).join('');
+
+        contentEl.innerHTML = `
+          <section class="card">
+            <div class="card-header">💳 会費入金処理（${escapeHtml(data.dateLabel)}）</div>
+            <div class="card-body">
+              <ul class="admin-list">${listHtml}</ul>
+            </div>
+          </section>
+        `;
+        return;
+      }
+
+      if (activeTab === 'balances') {
+        const listHtml = members.map(m => {
+          const isMinus = Number(m.balance || 0) <= 0;
+          return `
+            <li class="admin-item">
+              <div><b>${escapeHtml(m.name)}</b></div>
+              <div class="h-bal" style="color:${isMinus ? 'var(--red)' : 'var(--text)'};">${escapeHtml(m.balanceText)}</div>
+            </li>
+          `;
+        }).join('');
+
+        contentEl.innerHTML = `
+          <section class="card">
+            <div class="card-header">📒 会費残高一覧</div>
+            <div class="card-body">
+              <ul class="admin-list">${listHtml}</ul>
+            </div>
+          </section>
+        `;
+      }
+    }
+
+    function toggleFeeMember(name) {
+      selectedFeeMember = selectedFeeMember === name ? '' : name;
+      if (adminCache) renderAdminTab(adminCache);
     }
 
     async function loadDashboard() {
@@ -476,8 +607,69 @@
         renderDashboard(data);
       } catch (err) {
         console.error(err);
-        contentEl.innerHTML = '<div class="error-box">通信エラーが発生しました。再度「更新」を押してください。</div>';
+        contentEl.innerHTML = '<div class="error-box">通信エラーが発生しました。</div>';
       }
+    }
+
+    async function loadAdminData() {
+      const contentEl = document.getElementById('content');
+      contentEl.innerHTML = '<div class="center-box">管理者データを読み込んでいます...</div>';
+      try {
+        const url = `${GAS_WEB_APP_URL}?action=adminData&uid=${encodeURIComponent(currentUid)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        isAdminUser = true;
+        document.getElementById('tabBar').style.display = 'grid';
+        updateTabUi();
+        renderAdminTab(data);
+      } catch (err) {
+        console.error(err);
+        contentEl.innerHTML = '<div class="error-box">通信エラーが発生しました。</div>';
+      }
+    }
+
+    async function adminAdd(dateStr, targetUid) {
+      if (isSubmitting) return;
+      isSubmitting = true;
+      try {
+        const url = `${GAS_WEB_APP_URL}?action=adminAddAttendee&uid=${encodeURIComponent(currentUid)}&date=${encodeURIComponent(dateStr)}&targetUid=${encodeURIComponent(targetUid)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (!json.ok) { showToast(json.error || '登録失敗'); return; }
+        showToast(json.message || '追加しました');
+        renderAdminTab(json.data);
+      } catch (err) {
+        showToast('通信エラー');
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    async function adminDeposit(dateStr, memberName, amount) {
+      if (isSubmitting) return;
+      isSubmitting = true;
+      try {
+        const url = `${GAS_WEB_APP_URL}?action=adminFeeDeposit&uid=${encodeURIComponent(currentUid)}&date=${encodeURIComponent(dateStr)}&name=${encodeURIComponent(memberName)}&amount=${encodeURIComponent(amount)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (!json.ok) { showToast(json.error || '入金失敗'); return; }
+        selectedFeeMember = '';
+        showToast(`${memberName} さん +${Number(amount).toLocaleString()}円 登録完了`);
+        renderAdminTab(json.data);
+      } catch (err) {
+        showToast('通信エラー');
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    function adminDepositCustom(dateStr, memberName) {
+      const val = Number(document.getElementById('customFeeAmt')?.value || 0);
+      if (!val || val <= 0) {
+        showToast('正の金額を入力してください');
+        return;
+      }
+      adminDeposit(dateStr, memberName, val);
     }
 
     async function submitVote(dateStr, vote) {
@@ -487,11 +679,7 @@
         const url = `${GAS_WEB_APP_URL}?action=liffVote&uid=${encodeURIComponent(currentUid)}&name=${encodeURIComponent(currentName)}&date=${encodeURIComponent(dateStr)}&vote=${encodeURIComponent(vote)}`;
         const res = await fetch(url);
         const data = await res.json();
-        if (!data.ok) {
-          showToast(data.error || '更新に失敗しました');
-          return;
-        }
-
+        if (!data.ok) { showToast(data.error || '更新に失敗しました'); return; }
         if (vote === 'join') {
           const curBal = Number(data.fee?.balance ?? 0);
           joinFeeNotice = {
@@ -502,30 +690,17 @@
         } else {
           joinFeeNotice = null;
         }
-
         renderDashboard(data);
         showToast(vote === 'join' ? '参加を登録しました' : '出欠を登録しました');
       } catch (err) {
-        console.error(err);
         showToast('通信エラーが発生しました');
       } finally {
         isSubmitting = false;
       }
     }
 
-    async function switchMenu(target) {
-      try {
-        const url = `${GAS_WEB_APP_URL}?action=switchMenu&uid=${encodeURIComponent(currentUid)}&target=${encodeURIComponent(target)}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        showToast(data.ok ? 'メニューを切り替えました' : (data.error || '切替失敗'));
-      } catch (err) {
-        console.error(err);
-        showToast('切替エラーが発生しました');
-      }
-    }
-
     async function initApp() {
+      activeTab = getInitialTab();
       try {
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
@@ -535,7 +710,7 @@
         const profile = await liff.getProfile();
         currentUid = profile.userId || '';
         currentName = profile.displayName || '';
-        await loadDashboard();
+        await refreshCurrentTab();
       } catch (err) {
         console.error(err);
         document.getElementById('content').innerHTML =
