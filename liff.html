@@ -135,6 +135,31 @@
     .notice-lock { background: var(--amber-bg); color: var(--amber); }
     .notice-warn { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
 
+    .fee-banner {
+      background: var(--green-bg);
+      border: 1px solid #a7f3d0;
+      color: var(--green);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .fee-banner.minus {
+      background: var(--red-bg);
+      border-color: #fecaca;
+      color: var(--red);
+    }
+    .fee-banner-title {
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .fee-banner-sub {
+      font-size: 12px;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+
     .vote-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -295,10 +320,12 @@
   <script>
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxGGlj4A6C3HlD0YDgzBZOW5p3Rk7B1amToDRwP6T4QbsLFznJ_m6OyPPdZbs3QE8Lfvg/exec';
     const LIFF_ID = '2013223502-doJ7vzj4';
+    const PRACTICE_FEE = 500;
 
     let currentUid = '';
     let currentName = '';
     let isSubmitting = false;
+    let joinFeeNotice = null;
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -342,6 +369,19 @@
       const disabledAttr = (!data.isRegistered || p.locked || p.isHoliday) ? 'disabled' : '';
 
       let noticesHtml = '';
+      if (joinFeeNotice && data.isRegistered) {
+        const cur = Number(joinFeeNotice.currentBalance || 0);
+        const after = Number(joinFeeNotice.afterBalance || 0);
+        const isMinus = after < 0;
+        noticesHtml += `
+          <div class="fee-banner ${isMinus ? 'minus' : ''}">
+            <div class="fee-banner-title">✅ ${escapeHtml(joinFeeNotice.dateLabel)} の参加を登録しました</div>
+            <div>現在残高：<b>${cur.toLocaleString()}円</b> → 参加費（${PRACTICE_FEE.toLocaleString()}円）徴収後見込み：<b>${after.toLocaleString()}円</b></div>
+            ${isMinus ? '<div><b>⚠️ 残高がマイナスになります。</b></div>' : ''}
+            <div class="fee-banner-sub">※実際の引き落としは当日23:00に行われます</div>
+          </div>
+        `;
+      }
       if (!data.isRegistered) {
         noticesHtml += `<div class="notice-box notice-warn">LINE名簿に未登録のため、出欠回答・会費照会ができません。<br>取得ID: <b>${escapeHtml(currentUid || '空')}</b><br>表示名: <b>${escapeHtml(currentName || '空')}</b></div>`;
       }
@@ -451,8 +491,20 @@
           showToast(data.error || '更新に失敗しました');
           return;
         }
+
+        if (vote === 'join') {
+          const curBal = Number(data.fee?.balance ?? 0);
+          joinFeeNotice = {
+            dateLabel: data.practice?.dateLabel || dateStr,
+            currentBalance: curBal,
+            afterBalance: curBal - PRACTICE_FEE,
+          };
+        } else {
+          joinFeeNotice = null;
+        }
+
         renderDashboard(data);
-        showToast('出欠を登録しました');
+        showToast(vote === 'join' ? '参加を登録しました' : '出欠を登録しました');
       } catch (err) {
         console.error(err);
         showToast('通信エラーが発生しました');
