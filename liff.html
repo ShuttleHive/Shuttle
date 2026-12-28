@@ -129,6 +129,7 @@
       padding: 10px 12px;
       font-size: 13px;
       margin-bottom: 12px;
+      word-break: break-all;
     }
     .notice-holiday { background: var(--red-bg); color: var(--red); }
     .notice-lock { background: var(--amber-bg); color: var(--amber); }
@@ -342,7 +343,7 @@
 
       let noticesHtml = '';
       if (!data.isRegistered) {
-        noticesHtml += '<div class="notice-box notice-warn">LINE名簿に未登録のため、出欠回答・会費照会ができません。管理者へご依頼ください。</div>';
+        noticesHtml += `<div class="notice-box notice-warn">LINE名簿に未登録のため、出欠回答・会費照会ができません。<br>取得ID: <b>${escapeHtml(currentUid || '空')}</b><br>表示名: <b>${escapeHtml(currentName || '空')}</b></div>`;
       }
       if (p.isHoliday) {
         noticesHtml += `<div class="notice-box notice-holiday">この日は練習お休みです${p.holidayReason ? `（${escapeHtml(p.holidayReason)}）` : ''}。</div>`;
