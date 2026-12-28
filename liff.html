@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shuttle Hive 出欠・会費</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #1b4f72;
+      --primary-dark: #154360;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --green: #1e8449;
+      --green-bg: #e8f6ee;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --blue: #1d4ed8;
+      --blue-bg: #dbeafe;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 14px 14px 40px;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 6px 18px rgba(27, 79, 114, 0.16);
+      margin-bottom: 14px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .user-name {
+      font-size: 13px;
+      color: #d6eaf8;
+      margin-top: 4px;
+    }
+
+    .reload-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      background: #eef4f9;
+      color: var(--primary-dark);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-body {
+      padding: 14px 16px;
+    }
+
+    .date-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--primary-dark);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .st-join { background: var(--green-bg); color: var(--green); }
+    .st-decline { background: var(--red-bg); color: var(--red); }
+    .st-maybe { background: var(--amber-bg); color: var(--amber); }
+    .st-none { background: #f3f4f6; color: var(--muted); }
+
+    .notice-box {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .notice-holiday { background: var(--red-bg); color: var(--red); }
+    .notice-lock { background: var(--amber-bg); color: var(--amber); }
+    .notice-warn { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+
+    .vote-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .vote-btn {
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 6px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .vote-btn:active { transform: scale(0.97); }
+    .vote-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .vote-btn.join.active { background: var(--green); border-color: var(--green); color: #fff; }
+    .vote-btn.decline.active { background: var(--red); border-color: var(--red); color: #fff; }
+    .vote-btn.maybe.active { background: #d97706; border-color: #d97706; color: #fff; }
+
+    .member-list-box {
+      background: #f9fafb;
+      border: 1px solid #f0f2f5;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .member-row {
+      margin-bottom: 6px;
+      line-height: 1.5;
+    }
+    .member-row:last-child { margin-bottom: 0; }
+    .member-label {
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .balance-box {
+      text-align: center;
+      padding: 10px 0 14px;
+      border-bottom: 1px solid #f0f2f5;
+      margin-bottom: 12px;
+    }
+    .balance-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .balance-amount {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .balance-amount.minus {
+      color: var(--red);
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid #f0f2f5;
+      font-size: 13px;
+      gap: 8px;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .h-left { flex: 1; }
+    .h-date { font-weight: 600; }
+    .h-note { font-size: 12px; color: var(--muted); }
+    .h-right { text-align: right; white-space: nowrap; }
+    .h-dep { font-size: 12px; color: var(--green); font-weight: 700; }
+    .h-bal { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .admin-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .admin-btn {
+      background: #eef4f9;
+      color: var(--primary-dark);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .center-box {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .error-box {
+      background: #fff5f5;
+      border: 1px solid #feb2b2;
+      color: #9b2c2c;
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(17, 24, 39, 0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-top">
+        <h1>Shuttle Hive 出欠・会費</h1>
+        <button class="reload-btn" type="button" onclick="loadDashboard()">更新</button>
+      </div>
+      <div class="user-name" id="userLabel">読み込み中...</div>
+    </div>
+
+    <div id="content">
+      <div class="center-box">データを読み込んでいます...</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzaCi26qjcSrWFgyVLk744Zg14a_onS1kGQbhHxhkh7UQzJe59h-ezoj8UdWJsIz6JvDA/exec';
+    const LIFF_ID = '2013223502-doJ7vzj4';
+
+    let currentUid = '';
+    let currentName = '';
+    let isSubmitting = false;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function statusBadgeHtml(status) {
+      if (status === '参加') return '<span class="status-badge st-join">参加</span>';
+      if (status === '不参加') return '<span class="status-badge st-decline">不参加</span>';
+      if (status === '未定') return '<span class="status-badge st-maybe">未定</span>';
+      return '<span class="status-badge st-none">未回答</span>';
+    }
+
+    function renderDashboard(data) {
+      const contentEl = document.getElementById('content');
+      const userLabel = document.getElementById('userLabel');
+
+      if (!data || !data.ok) {
+        contentEl.innerHTML = `<div class="error-box">${escapeHtml(data?.error || 'データの取得に失敗しました。')}</div>`;
+        return;
+      }
+
+      userLabel.textContent = `${data.memberName || 'ゲスト'} さん${data.updatedAt ? ` ｜ 更新: ${data.updatedAt}` : ''}`;
+
+      const p = data.practice || {};
+      const fee = data.fee || {};
+      const joinList = Array.isArray(p.join) ? p.join : [];
+      const declineList = Array.isArray(p.decline) ? p.decline : [];
+      const maybeList = Array.isArray(p.maybe) ? p.maybe : [];
+      const disabledAttr = (!data.isRegistered || p.locked || p.isHoliday) ? 'disabled' : '';
+
+      let noticesHtml = '';
+      if (!data.isRegistered) {
+        noticesHtml += '<div class="notice-box notice-warn">LINE名簿に未登録のため、出欠回答・会費照会ができません。管理者へご依頼ください。</div>';
+      }
+      if (p.isHoliday) {
+        noticesHtml += `<div class="notice-box notice-holiday">この日は練習お休みです${p.holidayReason ? `（${escapeHtml(p.holidayReason)}）` : ''}。</div>`;
+      } else if (p.locked && p.lockMessage) {
+        noticesHtml += `<div class="notice-box notice-lock">${escapeHtml(p.lockMessage)}</div>`;
+      }
+
+      const records = Array.isArray(fee.records) ? fee.records : [];
+      const historyHtml = records.length
+        ? records.map(r => {
+            const dep = Number(r.deposit || 0);
+            const depHtml = dep !== 0 ? `<div class="h-dep">${dep > 0 ? '+' : ''}${dep.toLocaleString()}円</div>` : '';
+            const noteHtml = r.note ? `<div class="h-note">${escapeHtml(r.note)}</div>` : '';
+            return `
+              <li class="history-item">
+                <div class="h-left">
+                  <div class="h-date">${escapeHtml(r.date)}${r.weekday ? `（${escapeHtml(r.weekday)}）` : ''}</div>
+                  ${noteHtml}
+                </div>
+                <div class="h-right">
+                  ${depHtml}
+                  <div class="h-bal">残 ${escapeHtml(r.balanceText || `${Number(r.balance || 0).toLocaleString()}円`)}</div>
+                </div>
+              </li>
+            `;
+          }).join('')
+        : '<li class="history-item"><div class="h-note">履歴はまだありません。</div></li>';
+
+      const balNum = Number(fee.balance || 0);
+      const balClass = balNum < 0 ? 'balance-amount minus' : 'balance-amount';
+
+      const adminCardHtml = data.isAdmin ? `
+        <section class="card">
+          <div class="card-header">管理者メニュー切替</div>
+          <div class="card-body">
+            <div class="admin-row">
+              <button class="admin-btn" type="button" onclick="switchMenu('member')">メンバー表示</button>
+              <button class="admin-btn" type="button" onclick="switchMenu('admin')">管理者表示</button>
+            </div>
+          </div>
+        </section>
+      ` : '';
+
+      contentEl.innerHTML = `
+        <section class="card">
+          <div class="card-header">
+            <span>次回の練習出欠</span>
+            ${statusBadgeHtml(p.myStatus)}
+          </div>
+          <div class="card-body">
+            <div class="date-title">🏸 ${escapeHtml(p.dateLabel || p.dateStr || '')}</div>
+            ${noticesHtml}
+            <div class="vote-grid">
+              <button class="vote-btn join ${p.myStatus === '参加' ? 'active' : ''}" type="button" ${disabledAttr} onclick="submitVote('${escapeHtml(p.dateStr)}', 'join')">参加</button>
+              <button class="vote-btn decline ${p.myStatus === '不参加' ? 'active' : ''}" type="button" ${disabledAttr} onclick="submitVote('${escapeHtml(p.dateStr)}', 'decline')">不参加</button>
+              <button class="vote-btn maybe ${p.myStatus === '未定' ? 'active' : ''}" type="button" ${disabledAttr} onclick="submitVote('${escapeHtml(p.dateStr)}', 'maybe')">未定</button>
+            </div>
+            <div class="member-list-box">
+              <div class="member-row"><span class="member-label">✅ 参加（${joinList.length}）：</span>${joinList.length ? escapeHtml(joinList.join('、')) : 'なし'}</div>
+              <div class="member-row"><span class="member-label">❌ 不参加（${declineList.length}）：</span>${declineList.length ? escapeHtml(declineList.join('、')) : 'なし'}</div>
+              <div class="member-row"><span class="member-label">❓ 未定（${maybeList.length}）：</span>${maybeList.length ? escapeHtml(maybeList.join('、')) : 'なし'}</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">会費残高・直近履歴</div>
+          <div class="card-body">
+            <div class="balance-box">
+              <div class="balance-label">現在の残高</div>
+              <div class="${balClass}">${escapeHtml(fee.balanceText || `${balNum.toLocaleString()}円`)}</div>
+            </div>
+            <ul class="history-list">
+              ${historyHtml}
+            </ul>
+          </div>
+        </section>
+
+        ${adminCardHtml}
+      `;
+    }
+
+    async function loadDashboard() {
+      const contentEl = document.getElementById('content');
+      contentEl.innerHTML = '<div class="center-box">データを読み込んでいます...</div>';
+      try {
+        const url = `${GAS_WEB_APP_URL}?action=liff&uid=${encodeURIComponent(currentUid)}&name=${encodeURIComponent(currentName)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        renderDashboard(data);
+      } catch (err) {
+        console.error(err);
+        contentEl.innerHTML = '<div class="error-box">通信エラーが発生しました。再度「更新」を押してください。</div>';
+      }
+    }
+
+    async function submitVote(dateStr, vote) {
+      if (isSubmitting || !dateStr) return;
+      isSubmitting = true;
+      try {
+        const url = `${GAS_WEB_APP_URL}?action=liffVote&uid=${encodeURIComponent(currentUid)}&name=${encodeURIComponent(currentName)}&date=${encodeURIComponent(dateStr)}&vote=${encodeURIComponent(vote)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || '更新に失敗しました');
+          return;
+        }
+        renderDashboard(data);
+        showToast('出欠を登録しました');
+      } catch (err) {
+        console.error(err);
+        showToast('通信エラーが発生しました');
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    async function switchMenu(target) {
+      try {
+        const url = `${GAS_WEB_APP_URL}?action=switchMenu&uid=${encodeURIComponent(currentUid)}&target=${encodeURIComponent(target)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        showToast(data.ok ? 'メニューを切り替えました' : (data.error || '切替失敗'));
+      } catch (err) {
+        console.error(err);
+        showToast('切替エラーが発生しました');
+      }
+    }
+
+    async function initApp() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+        const profile = await liff.getProfile();
+        currentUid = profile.userId || '';
+        currentName = profile.displayName || '';
+        await loadDashboard();
+      } catch (err) {
+        console.error(err);
+        document.getElementById('content').innerHTML =
+          '<div class="error-box">LIFFの初期化に失敗しました。LINEアプリ内から開き直してください。</div>';
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
