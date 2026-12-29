@@ -341,25 +341,30 @@
     let selectedFeeMember = '';
     let adminCache = null;
 
-    function getInitialViewMode() {
+    function getExplicitViewParam() {
       const params = new URLSearchParams(window.location.search);
       const v = params.get('view');
       const t = params.get('tab');
 
-      if (v === 'member') {
-        try { localStorage.setItem(VIEW_MODE_STORAGE_KEY, 'member'); } catch (e) {}
-        return 'member';
-      }
-      if (v === 'admin' || t === 'add' || t === 'fee' || t === 'balances') {
-        try { localStorage.setItem(VIEW_MODE_STORAGE_KEY, 'admin'); } catch (e) {}
-        return 'admin';
-      }
+      if (v === 'member' || v === 'admin') return v;
+      if (t === 'add' || t === 'fee' || t === 'balances') return 'admin';
+      return '';
+    }
 
+    function resolveViewMode(serverViewMode) {
+      const explicit = getExplicitViewParam();
+      if (explicit === 'member' || explicit === 'admin') {
+        try { localStorage.setItem(VIEW_MODE_STORAGE_KEY, explicit); } catch (e) {}
+        return explicit;
+      }
+      if (serverViewMode === 'member' || serverViewMode === 'admin') {
+        try { localStorage.setItem(VIEW_MODE_STORAGE_KEY, serverViewMode); } catch (e) {}
+        return serverViewMode;
+      }
       try {
         const saved = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
         if (saved === 'member' || saved === 'admin') return saved;
       } catch (e) {}
-
       return 'admin';
     }
 
@@ -428,8 +433,9 @@
       }
 
       isAdminUser = Boolean(data.isAdmin);
-      const viewMode = getInitialViewMode();
+      const viewMode = resolveViewMode(data.viewMode);
       showAdminTabs = isAdminUser && (viewMode !== 'member');
+      if (!showAdminTabs) activeTab = 'home';
       document.getElementById('tabBar').style.display = showAdminTabs ? 'grid' : 'none';
       updateTabUi();
 
@@ -739,8 +745,10 @@
     }
 
     async function initApp() {
-      const viewMode = getInitialViewMode();
-      activeTab = getInitialTab(viewMode);
+      const explicitMode = getExplicitViewParam();
+      if (explicitMode) {
+        activeTab = getInitialTab(explicitMode);
+      }
       try {
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
@@ -750,7 +758,7 @@
         const profile = await liff.getProfile();
         currentUid = profile.userId || '';
         currentName = profile.displayName || '';
-        await refreshCurrentTab();
+        await loadDashboard();
       } catch (err) {
         console.error(err);
         document.getElementById('content').innerHTML =
