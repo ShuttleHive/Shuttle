@@ -329,11 +329,11 @@
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxGGlj4A6C3HlD0YDgzBZOW5p3Rk7B1amToDRwP6T4QbsLFznJ_m6OyPPdZbs3QE8Lfvg/exec';
     const LIFF_ID = '2013223502-doJ7vzj4';
     const PRACTICE_FEE = 500;
-    const VIEW_MODE_STORAGE_KEY = 'shbc_liff_view_mode';
 
     let currentUid = '';
     let currentName = '';
     let isAdminUser = false;
+    let isAdminMode = false;
     let showAdminTabs = false;
     let isSubmitting = false;
     let joinFeeNotice = null;
@@ -346,26 +346,9 @@
       const v = params.get('view');
       const t = params.get('tab');
 
-      if (v === 'member' || v === 'admin') return v;
-      if (t === 'add' || t === 'fee' || t === 'balances') return 'admin';
-      return '';
-    }
-
-    function resolveViewMode(serverViewMode) {
-      const explicit = getExplicitViewParam();
-      if (explicit === 'member' || explicit === 'admin') {
-        try { localStorage.setItem(VIEW_MODE_STORAGE_KEY, explicit); } catch (e) {}
-        return explicit;
-      }
-      if (serverViewMode === 'member' || serverViewMode === 'admin') {
-        try { localStorage.setItem(VIEW_MODE_STORAGE_KEY, serverViewMode); } catch (e) {}
-        return serverViewMode;
-      }
-      try {
-        const saved = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
-        if (saved === 'member' || saved === 'admin') return saved;
-      } catch (e) {}
-      return 'admin';
+      // URLに明示的に view=admin または tab=add/fee/balances があるときだけ管理者モード
+      if (v === 'admin' || t === 'add' || t === 'fee' || t === 'balances') return 'admin';
+      return 'member';
     }
 
     function getInitialTab(viewMode) {
@@ -393,6 +376,7 @@
     }
 
     function updateTabUi() {
+      document.getElementById('tabBar').style.display = showAdminTabs ? 'grid' : 'none';
       ['home', 'add', 'fee', 'balances'].forEach(t => {
         const btn = document.getElementById(`tab-${t}`);
         if (btn) btn.classList.toggle('active', t === activeTab);
@@ -400,7 +384,7 @@
     }
 
     async function switchTab(tab) {
-      if (!showAdminTabs && tab !== 'home') return;
+      if (!showAdminTabs || !isAdminMode) return;
       activeTab = tab;
       selectedFeeMember = '';
       updateTabUi();
@@ -408,7 +392,7 @@
     }
 
     async function refreshCurrentTab() {
-      if (!showAdminTabs || activeTab === 'home') {
+      if (!showAdminTabs || !isAdminMode || activeTab === 'home') {
         activeTab = 'home';
         await loadDashboard();
       } else {
@@ -433,10 +417,8 @@
       }
 
       isAdminUser = Boolean(data.isAdmin);
-      const viewMode = resolveViewMode(data.viewMode);
-      showAdminTabs = isAdminUser && (viewMode !== 'member');
+      showAdminTabs = isAdminUser && isAdminMode;
       if (!showAdminTabs) activeTab = 'home';
-      document.getElementById('tabBar').style.display = showAdminTabs ? 'grid' : 'none';
       updateTabUi();
 
       userLabel.textContent = `${data.memberName || 'ゲスト'} さん${data.updatedAt ? ` ｜ 更新: ${data.updatedAt}` : ''}`;
@@ -531,7 +513,7 @@
     }
 
     function renderAdminTab(data) {
-      if (!showAdminTabs) {
+      if (!showAdminTabs || !isAdminMode) {
         activeTab = 'home';
         loadDashboard();
         return;
@@ -653,7 +635,7 @@
     }
 
     async function loadAdminData() {
-      if (!showAdminTabs) {
+      if (!showAdminTabs || !isAdminMode) {
         await loadDashboard();
         return;
       }
@@ -664,7 +646,7 @@
         const res = await fetch(url);
         const data = await res.json();
         isAdminUser = Boolean(data?.ok);
-        document.getElementById('tabBar').style.display = (isAdminUser && showAdminTabs) ? 'grid' : 'none';
+        showAdminTabs = isAdminUser && isAdminMode;
         updateTabUi();
         renderAdminTab(data);
       } catch (err) {
@@ -674,7 +656,7 @@
     }
 
     async function adminAdd(dateStr, targetUid) {
-      if (isSubmitting) return;
+      if (!showAdminTabs || !isAdminMode || isSubmitting) return;
       isSubmitting = true;
       try {
         const url = `${GAS_WEB_APP_URL}?action=adminAddAttendee&uid=${encodeURIComponent(currentUid)}&date=${encodeURIComponent(dateStr)}&targetUid=${encodeURIComponent(targetUid)}`;
@@ -691,7 +673,7 @@
     }
 
     async function adminDeposit(dateStr, memberName, amount) {
-      if (isSubmitting) return;
+      if (!showAdminTabs || !isAdminMode || isSubmitting) return;
       isSubmitting = true;
       try {
         const url = `${GAS_WEB_APP_URL}?action=adminFeeDeposit&uid=${encodeURIComponent(currentUid)}&date=${encodeURIComponent(dateStr)}&name=${encodeURIComponent(memberName)}&amount=${encodeURIComponent(amount)}`;
@@ -709,6 +691,7 @@
     }
 
     function adminDepositCustom(dateStr, memberName) {
+      if (!showAdminTabs || !isAdminMode) return;
       const val = Number(document.getElementById('customFeeAmt')?.value || 0);
       if (!val || val <= 0) {
         showToast('正の金額を入力してください');
@@ -746,9 +729,11 @@
 
     async function initApp() {
       const explicitMode = getExplicitViewParam();
-      if (explicitMode) {
-        activeTab = getInitialTab(explicitMode);
-      }
+      isAdminMode = (explicitMode === 'admin');
+      activeTab = getInitialTab(explicitMode);
+      showAdminTabs = false;
+      updateTabUi();
+
       try {
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
@@ -758,15 +743,13 @@
         const profile = await liff.getProfile();
         currentUid = profile.userId || '';
         currentName = profile.displayName || '';
-        if (activeTab !== 'home') {
+        if (isAdminMode && activeTab !== 'home') {
           const meRes = await fetch(`${GAS_WEB_APP_URL}?action=liff&uid=${encodeURIComponent(currentUid)}&name=${encodeURIComponent(currentName)}`);
           const meData = await meRes.json();
           if (meData && meData.ok) {
             isAdminUser = Boolean(meData.isAdmin);
-            const viewMode = resolveViewMode(meData.viewMode);
-            showAdminTabs = isAdminUser && (viewMode !== 'member');
+            showAdminTabs = isAdminUser && isAdminMode;
             document.getElementById('userLabel').textContent = `${meData.memberName || 'ゲスト'} さん${meData.updatedAt ? ` ｜ 更新: ${meData.updatedAt}` : ''}`;
-            document.getElementById('tabBar').style.display = showAdminTabs ? 'grid' : 'none';
             updateTabUi();
             if (showAdminTabs) {
               await loadAdminData();
