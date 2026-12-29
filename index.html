@@ -69,13 +69,17 @@
       white-space: nowrap;
     }
 
-    /* 管理者タブ（メンバー画面では強制非表示） */
+    /* 管理者タブ：デフォルト完全非表示 */
     .tab-bar {
-      display: none;
+      display: none !important;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
       margin-bottom: 12px;
     }
+    body.admin-view .tab-bar.is-visible {
+      display: grid !important;
+    }
+
     .tab-btn {
       border: 1px solid var(--border);
       background: #fff;
@@ -341,16 +345,16 @@
     let selectedFeeMember = '';
     let adminCache = null;
 
-    function getInitialViewMode() {
+    function isMemberOnlyRequest() {
       const params = new URLSearchParams(window.location.search);
       const v = params.get('view');
       const t = params.get('tab');
+      // view=admin または管理タブ指定がない場合は、常にメンバー専用画面として扱う
+      return !(v === 'admin' || t === 'add' || t === 'fee' || t === 'balances');
+    }
 
-      // URLに明示的に view=admin または tab=add/fee/balances があるときだけ管理者モード
-      if (v === 'admin' || t === 'add' || t === 'fee' || t === 'balances') {
-        return 'admin';
-      }
-      return 'member';
+    function getInitialViewMode() {
+      return isMemberOnlyRequest() ? 'member' : 'admin';
     }
 
     function getInitialTab(viewMode) {
@@ -378,20 +382,25 @@
     }
 
     function updateTabUi() {
+      const canShow = Boolean(showAdminTabs && isAdminMode && isAdminUser && !isMemberOnlyRequest());
+      document.body.classList.toggle('admin-view', canShow);
       const tabBar = document.getElementById('tabBar');
       if (tabBar) {
-        tabBar.style.display = showAdminTabs ? 'grid' : 'none';
+        tabBar.classList.toggle('is-visible', canShow);
+        tabBar.style.display = canShow ? 'grid' : 'none';
       }
       ['home', 'add', 'fee', 'balances'].forEach(t => {
         const btn = document.getElementById(`tab-${t}`);
-        if (btn) btn.classList.toggle('active', t === activeTab);
+        if (btn) btn.classList.toggle('active', canShow && t === activeTab);
       });
     }
 
     async function switchTab(tab) {
-      if (!showAdminTabs || !isAdminMode) {
+      if (!showAdminTabs || !isAdminMode || !isAdminUser || isMemberOnlyRequest()) {
         activeTab = 'home';
+        showAdminTabs = false;
         updateTabUi();
+        await loadDashboard();
         return;
       }
       activeTab = tab;
@@ -401,7 +410,7 @@
     }
 
     async function refreshCurrentTab() {
-      if (!isAdminMode || activeTab === 'home') {
+      if (isMemberOnlyRequest() || !isAdminMode || !isAdminUser || activeTab === 'home') {
         activeTab = 'home';
         showAdminTabs = false;
         updateTabUi();
@@ -428,7 +437,10 @@
       }
 
       isAdminUser = Boolean(data.isAdmin);
-      showAdminTabs = isAdminUser && isAdminMode;
+      showAdminTabs = Boolean(isAdminUser && isAdminMode && !isMemberOnlyRequest());
+      if (!showAdminTabs) {
+        activeTab = 'home';
+      }
       updateTabUi();
 
       userLabel.textContent = `${data.memberName || 'ゲスト'} さん${data.updatedAt ? ` ｜ 更新: ${data.updatedAt}` : ''}`;
@@ -523,7 +535,7 @@
     }
 
     function renderAdminTab(data) {
-      if (!isAdminMode || !isAdminUser) {
+      if (!isAdminMode || !isAdminUser || isMemberOnlyRequest()) {
         activeTab = 'home';
         showAdminTabs = false;
         updateTabUi();
@@ -628,6 +640,7 @@
     }
 
     function toggleFeeMember(name) {
+      if (!isAdminMode || !isAdminUser || isMemberOnlyRequest()) return;
       selectedFeeMember = selectedFeeMember === name ? '' : name;
       if (adminCache) renderAdminTab(adminCache);
     }
@@ -647,7 +660,7 @@
     }
 
     async function loadAdminData() {
-      if (!isAdminMode) {
+      if (!isAdminMode || isMemberOnlyRequest()) {
         await loadDashboard();
         return;
       }
@@ -658,7 +671,7 @@
         const res = await fetch(url);
         const data = await res.json();
         isAdminUser = Boolean(data?.ok);
-        showAdminTabs = isAdminUser && isAdminMode;
+        showAdminTabs = Boolean(isAdminUser && isAdminMode && !isMemberOnlyRequest());
         updateTabUi();
         renderAdminTab(data);
       } catch (err) {
@@ -668,6 +681,7 @@
     }
 
     async function adminAdd(dateStr, targetUid) {
+      if (!isAdminMode || !isAdminUser || isMemberOnlyRequest()) return;
       if (isSubmitting) return;
       isSubmitting = true;
       try {
@@ -685,6 +699,7 @@
     }
 
     async function adminDeposit(dateStr, memberName, amount) {
+      if (!isAdminMode || !isAdminUser || isMemberOnlyRequest()) return;
       if (isSubmitting) return;
       isSubmitting = true;
       try {
@@ -703,6 +718,7 @@
     }
 
     function adminDepositCustom(dateStr, memberName) {
+      if (!isAdminMode || !isAdminUser || isMemberOnlyRequest()) return;
       const val = Number(document.getElementById('customFeeAmt')?.value || 0);
       if (!val || val <= 0) {
         showToast('正の金額を入力してください');
