@@ -69,6 +69,23 @@
       white-space: nowrap;
     }
 
+    .admin-restore-bar {
+      display: none;
+      margin-bottom: 12px;
+      text-align: right;
+    }
+
+    .admin-restore-btn {
+      background: var(--primary-dark);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     /* 管理者タブ：デフォルト完全非表示 */
     .tab-bar {
       display: none !important;
@@ -345,6 +362,10 @@
       <div class="user-name" id="userLabel">読み込み中...</div>
     </div>
 
+    <div id="adminRestoreBar" class="admin-restore-bar">
+      <button class="admin-restore-btn" type="button" onclick="restoreAdminRichMenu()">管理者4分割メニューに戻す</button>
+    </div>
+
     <div id="tabBar" class="tab-bar">
       <button class="tab-btn" id="tab-home" type="button" onclick="switchTab('home')">出欠・自分</button>
       <button class="tab-btn" id="tab-add" type="button" onclick="switchTab('add')">参加者追加</button>
@@ -411,6 +432,36 @@
       setTimeout(() => el.classList.remove('show'), 2400);
     }
 
+    function updateAdminRestoreButton() {
+      const bar = document.getElementById('adminRestoreBar');
+      if (!bar) return;
+      bar.style.display = isAdminUser ? 'block' : 'none';
+    }
+
+    async function restoreAdminRichMenu() {
+      if (!isAdminUser || !currentUid || isSubmitting) return;
+      isSubmitting = true;
+      try {
+        showToast('管理者4分割メニューに戻しています...');
+        const url = `${GAS_WEB_APP_URL}?action=switchMenu&uid=${encodeURIComponent(currentUid)}&target=admin`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json && json.ok) {
+          showToast('管理者4分割メニューに戻しました');
+          if (window.liff && typeof liff.isInClient === 'function' && liff.isInClient()) {
+            setTimeout(() => liff.closeWindow(), 500);
+          }
+        } else {
+          showToast(json?.error || '切り替えに失敗しました');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('通信エラーが発生しました');
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
     function updateTabUi() {
       const canShow = Boolean(showAdminTabs && isAdminMode && isAdminUser && !isMemberOnlyRequest());
       document.body.classList.toggle('admin-view', canShow);
@@ -467,6 +518,8 @@
       }
 
       isAdminUser = Boolean(data.isAdmin);
+      updateAdminRestoreButton();
+
       showAdminTabs = Boolean(isAdminUser && isAdminMode && !isMemberOnlyRequest());
       if (!showAdminTabs) {
         activeTab = 'home';
@@ -701,6 +754,7 @@
         const res = await fetch(url);
         const data = await res.json();
         isAdminUser = Boolean(data?.ok);
+        updateAdminRestoreButton();
         showAdminTabs = Boolean(isAdminUser && isAdminMode && !isMemberOnlyRequest());
         updateTabUi();
         renderAdminTab(data);
