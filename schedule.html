@@ -1,10 +1,243 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta http-equiv="refresh" content="0; url=./" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Shuttle Hive 練習予定カレンダー</title>
-  <script>location.replace('./');</script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background-color: #f4f6f9;
+      color: #222;
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+    header {
+      background: linear-gradient(135deg, #1B4F72, #2E86C1);
+      color: #ffffff;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    header h1 {
+      font-size: 20px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+    #updatedAt {
+      font-size: 12px;
+      color: #d6eaf8;
+      margin-top: 4px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 16px auto;
+      padding: 0 12px;
+    }
+    .loading, .error {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 32px 16px;
+      text-align: center;
+      color: #555;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      margin-top: 16px;
+    }
+    .error {
+      color: #c0392b;
+      background: #fdedec;
+    }
+    .section {
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .section-title {
+      background-color: #ebf5fb;
+      color: #1B4F72;
+      font-size: 15px;
+      font-weight: bold;
+      padding: 12px 16px;
+      border-bottom: 1px solid #d6eaf8;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid #f0f2f5;
+      gap: 8px;
+    }
+    .item:last-child {
+      border-bottom: none;
+    }
+    .date-col {
+      font-size: 15px;
+      font-weight: bold;
+      color: #222;
+      min-width: 92px;
+      flex-shrink: 0;
+    }
+    .status-col {
+      flex: 1;
+      text-align: left;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .badge-today {
+      background-color: #d4efdf;
+      color: #1e8449;
+    }
+    .badge-confirmed {
+      background-color: #d6eaf8;
+      color: #1b4f72;
+    }
+    .badge-on {
+      background-color: #fef9e7;
+      color: #9a7d0a;
+    }
+    .badge-off {
+      background-color: #eaecee;
+      color: #566573;
+    }
+    .badge-past {
+      background-color: #f2f3f4;
+      color: #7f8c8d;
+    }
+    .badge-cancel {
+      background-color: #fadbd8;
+      color: #b03a2e;
+    }
+    .count-col {
+      font-size: 13px;
+      color: #555;
+      min-width: 78px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .count-bold {
+      font-weight: bold;
+      color: #1b4f72;
+    }
+    .refresh-btn {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px;
+      background-color: #1B4F72;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .refresh-btn:active {
+      opacity: 0.85;
+    }
+  </style>
 </head>
-<body></body>
+<body>
+  <header>
+    <h1>Shuttle Hive 練習予定</h1>
+    <div id="updatedAt">読み込み中...</div>
+  </header>
+
+  <main class="container">
+    <div id="content">
+      <div class="loading">予定データを読み込んでいます...</div>
+    </div>
+    <button class="refresh-btn" onclick="loadSchedule()">最新の予定を再読み込み</button>
+  </main>
+
+  <script>
+    // ★ ここをご自身のGASウェブアプリURL（.../exec）に書き換えてください
+    const GAS_API_URL = 'https://script.google.com/macros/s/ここにデプロイIDを入力/exec';
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getBadgeClass(statusType) {
+      switch (statusType) {
+        case 'today': return 'badge badge-today';
+        case 'confirmed': return 'badge badge-confirmed';
+        case 'on': return 'badge badge-on';
+        case 'off': return 'badge badge-off';
+        case 'past': return 'badge badge-past';
+        case 'cancel': return 'badge badge-cancel';
+        default: return 'badge badge-off';
+      }
+    }
+
+    async function loadSchedule() {
+      const contentEl = document.getElementById('content');
+      const updatedEl = document.getElementById('updatedAt');
+      contentEl.innerHTML = '<div class="loading">予定データを読み込んでいます...</div>';
+
+      try {
+        const res = await fetch(GAS_API_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTPエラー: ' + res.status);
+        const data = await res.json();
+
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || 'データの取得に失敗しました');
+        }
+
+        updatedEl.textContent = '最終更新：' + (data.updatedAt || '');
+
+        const sections = Array.isArray(data.sections) ? data.sections : [];
+        if (sections.length === 0) {
+          contentEl.innerHTML = '<div class="loading">表示できる予定がありません。</div>';
+          return;
+        }
+
+        contentEl.innerHTML = sections.map(section => {
+          const items = Array.isArray(section.items) ? section.items : [];
+          const rowsHtml = items.length > 0
+            ? items.map(item => `
+                <div class="item">
+                  <div class="date-col">${escapeHtml(item.dateLabel)}</div>
+                  <div class="status-col">
+                    <span class="${getBadgeClass(item.statusType)}">${escapeHtml(item.statusLabel)}</span>
+                  </div>
+                  <div class="count-col ${item.isCountBold ? 'count-bold' : ''}">${escapeHtml(item.countText)}</div>
+                </div>
+              `).join('')
+            : '<div class="item"><div class="status-col">予定はありません</div></div>';
+
+          return `
+            <section class="section">
+              <div class="section-title">${escapeHtml(section.title)}</div>
+              ${rowsHtml}
+            </section>
+          `;
+        }).join('');
+      } catch (err) {
+        updatedEl.textContent = '読み込みエラー';
+        contentEl.innerHTML = `<div class="error">予定の取得に失敗しました。<br>${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    loadSchedule();
+  </script>
+</body>
 </html>
