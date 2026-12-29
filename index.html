@@ -69,9 +69,9 @@
       white-space: nowrap;
     }
 
-    /* 管理者タブ */
+    /* 管理者タブ（メンバー画面では強制非表示） */
     .tab-bar {
-      display: grid;
+      display: none;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
       margin-bottom: 12px;
@@ -311,7 +311,7 @@
       <div class="user-name" id="userLabel">読み込み中...</div>
     </div>
 
-    <div id="tabBar" class="tab-bar" style="display:none;">
+    <div id="tabBar" class="tab-bar">
       <button class="tab-btn" id="tab-home" type="button" onclick="switchTab('home')">出欠・自分</button>
       <button class="tab-btn" id="tab-add" type="button" onclick="switchTab('add')">参加者追加</button>
       <button class="tab-btn" id="tab-fee" type="button" onclick="switchTab('fee')">会費入金</button>
@@ -346,7 +346,7 @@
       const v = params.get('view');
       const t = params.get('tab');
 
-      // URLに明示的に管理者指定があるときだけ admin モードにする（それ以外は常に member）
+      // URLに明示的に view=admin または tab=add/fee/balances があるときだけ管理者モード
       if (v === 'admin' || t === 'add' || t === 'fee' || t === 'balances') {
         return 'admin';
       }
@@ -378,6 +378,10 @@
     }
 
     function updateTabUi() {
+      const tabBar = document.getElementById('tabBar');
+      if (tabBar) {
+        tabBar.style.display = showAdminTabs ? 'grid' : 'none';
+      }
       ['home', 'add', 'fee', 'balances'].forEach(t => {
         const btn = document.getElementById(`tab-${t}`);
         if (btn) btn.classList.toggle('active', t === activeTab);
@@ -385,7 +389,11 @@
     }
 
     async function switchTab(tab) {
-      if (!showAdminTabs && tab !== 'home') return;
+      if (!showAdminTabs || !isAdminMode) {
+        activeTab = 'home';
+        updateTabUi();
+        return;
+      }
       activeTab = tab;
       selectedFeeMember = '';
       updateTabUi();
@@ -395,6 +403,8 @@
     async function refreshCurrentTab() {
       if (!isAdminMode || activeTab === 'home') {
         activeTab = 'home';
+        showAdminTabs = false;
+        updateTabUi();
         await loadDashboard();
       } else {
         await loadAdminData();
@@ -419,7 +429,6 @@
 
       isAdminUser = Boolean(data.isAdmin);
       showAdminTabs = isAdminUser && isAdminMode;
-      document.getElementById('tabBar').style.display = showAdminTabs ? 'grid' : 'none';
       updateTabUi();
 
       userLabel.textContent = `${data.memberName || 'ゲスト'} さん${data.updatedAt ? ` ｜ 更新: ${data.updatedAt}` : ''}`;
@@ -514,8 +523,10 @@
     }
 
     function renderAdminTab(data) {
-      if (!isAdminMode) {
+      if (!isAdminMode || !isAdminUser) {
         activeTab = 'home';
+        showAdminTabs = false;
+        updateTabUi();
         loadDashboard();
         return;
       }
@@ -648,7 +659,6 @@
         const data = await res.json();
         isAdminUser = Boolean(data?.ok);
         showAdminTabs = isAdminUser && isAdminMode;
-        document.getElementById('tabBar').style.display = showAdminTabs ? 'grid' : 'none';
         updateTabUi();
         renderAdminTab(data);
       } catch (err) {
@@ -732,6 +742,9 @@
       const viewMode = getInitialViewMode();
       isAdminMode = (viewMode === 'admin');
       activeTab = getInitialTab(viewMode);
+      showAdminTabs = false;
+      updateTabUi();
+
       try {
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
