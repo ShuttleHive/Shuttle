@@ -327,7 +327,7 @@
 
   <script>
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxGGlj4A6C3HlD0YDgzBZOW5p3Rk7B1amToDRwP6T4QbsLFznJ_m6OyPPdZbs3QE8Lfvg/exec';
-    const LIFF_ID = '2008688296-o9b2j51O';
+    const LIFF_ID = '2013223502-doJ7vzj4';
     const PRACTICE_FEE = 500;
     const VIEW_MODE_STORAGE_KEY = 'shbc_liff_view_mode';
 
@@ -758,6 +758,22 @@
         const profile = await liff.getProfile();
         currentUid = profile.userId || '';
         currentName = profile.displayName || '';
+        if (activeTab !== 'home') {
+          const meRes = await fetch(`${GAS_WEB_APP_URL}?action=liff&uid=${encodeURIComponent(currentUid)}&name=${encodeURIComponent(currentName)}`);
+          const meData = await meRes.json();
+          if (meData && meData.ok) {
+            isAdminUser = Boolean(meData.isAdmin);
+            const viewMode = resolveViewMode(meData.viewMode);
+            showAdminTabs = isAdminUser && (viewMode !== 'member');
+            document.getElementById('userLabel').textContent = `${meData.memberName || 'ゲスト'} さん${meData.updatedAt ? ` ｜ 更新: ${meData.updatedAt}` : ''}`;
+            document.getElementById('tabBar').style.display = showAdminTabs ? 'grid' : 'none';
+            updateTabUi();
+            if (showAdminTabs) {
+              await loadAdminData();
+              return;
+            }
+          }
+        }
         await loadDashboard();
       } catch (err) {
         console.error(err);
