@@ -569,14 +569,14 @@
           <span class="status-pill ${isOk ? 'ok' : ''}">${isOk ? '🟢 開催予定' : `🔵 現在 ${joinList.length}/${MIN_PLAYERS}名`}</span>
         </div>
         <div class="vote-grid">
-          <button class="vote-btn btn-join" onclick="submitVote('join')">✅ 参加</button>
-          <button class="vote-btn btn-decline" onclick="submitVote('decline')">❌ 不参加</button>
-          <button class="vote-btn btn-maybe" onclick="submitVote('maybe')">🟡 未定</button>
+          <button class="vote-btn btn-join" onclick="submitVote('join')">✅ 参 加</button>
+          <button class="vote-btn btn-decline" onclick="submitVote('decline')"><span style="color:#fff;font-size:15px;font-weight:900;">✕</span> 不参加</button>
+          <button class="vote-btn btn-maybe" onclick="submitVote('maybe')">🟡 未 定</button>
         </div>
         <div class="roster-summary">
-          <div><strong>✅ 参加（${joinList.length}）：</strong>${joinList.length ? escapeHtml(joinList.join('、')) : 'なし'}</div>
+          <div><strong>✅ 参 加（${joinList.length}）：</strong>${joinList.length ? escapeHtml(joinList.join('、')) : 'なし'}</div>
           <div><strong>❌ 不参加（${declineList.length}）：</strong>${declineList.length ? escapeHtml(declineList.join('、')) : 'なし'}</div>
-          <div><strong>🟡 未定（${maybeList.length}）：</strong>${maybeList.length ? escapeHtml(maybeList.join('、')) : 'なし'}</div>
+          <div><strong>🟡 未 定（${maybeList.length}）：</strong>${maybeList.length ? escapeHtml(maybeList.join('、')) : 'なし'}</div>
         </div>
       `;
     }
@@ -650,7 +650,7 @@
         if (res.ok === false) {
           showToast(res.error || '登録に失敗しました');
         } else {
-          const labelMap = { join: '参加', decline: '不参加', maybe: '未定' };
+          const labelMap = { join: '参 加', decline: '不参加', maybe: '未 定' };
           showToast(`「${labelMap[vote] || vote}」で登録しました`);
           if (res.practice) renderAttendanceCard(res.practice, currentTargetDate);
           if (res.isRegistered !== undefined) renderMemberCard(res);
