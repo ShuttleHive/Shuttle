@@ -87,9 +87,8 @@
       cursor: pointer;
     }
 
-    .refresh-btn:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
+    .refresh-btn:active {
+      transform: scale(0.97);
     }
 
     .card {
@@ -397,7 +396,7 @@
   <div class="container">
     <div class="header">
       <div class="brand">
-        <img class="logo" src="./telegram.png" alt="Shuttle Hive" />
+        <img class="logo" id="brandLogo" src="./telegram.png" alt="Shuttle Hive" />
         <div>
           <div class="brand-title">Shuttle Hive</div>
           <div class="brand-sub">練習出欠・会費管理</div>
@@ -510,6 +509,7 @@
           url.searchParams.set(k, String(v));
         }
       });
+      url.searchParams.set('_', String(Date.now()));
       const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
       return res.json();
     }
@@ -736,19 +736,15 @@
     }
 
     document.getElementById('refreshBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('refreshBtn');
-      btn.disabled = true;
-      btn.textContent = '⏳ 更新中...';
-      showToast('最新データを取得して再読み込みしています...');
-
+      showToast('更新中...');
+      const logo = document.getElementById('brandLogo');
+      if (logo) {
+        logo.src = `./telegram.png?v=${Date.now()}`;
+      }
       try {
         await loadAll();
-        const url = new URL(window.location.href);
-        url.searchParams.set('v', String(Date.now()));
-        window.location.replace(url.toString());
+        showToast('更新しました');
       } catch (e) {
-        btn.disabled = false;
-        btn.textContent = '🔄 更新';
         showToast('更新に失敗しました');
       }
     });
