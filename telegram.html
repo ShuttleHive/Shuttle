@@ -498,11 +498,11 @@
       const match = /^練習休み（(.+)）$/.exec(label);
       if (!match) return label;
 
-      const rawReason = match[1].trim();
-      const hadEllipsis = /(…|\.{3})$/.test(rawReason);
-      const reason = rawReason.replace(/(…|\.{3})$/, '').trim();
-
-      if (reason.length > 5 || hadEllipsis) {
+      const reason = match[1].trim();
+      if (/(…|\.{3})$/.test(reason)) {
+        return `練習休み（${reason}）`;
+      }
+      if (reason.length > 5) {
         return `練習休み（${reason.slice(0, 5)}...）`;
       }
       return `練習休み（${reason}）`;
@@ -595,9 +595,12 @@
       });
     }
 
-    function renderAttendanceCard(practice, dateStr) {
+    function renderAttendanceCard(practice, fallbackDateStr) {
       const card = document.getElementById('attendanceCard');
-      const dateLabel = formatDateLabelFromSlash(dateStr);
+      const displayDateStr = practice?.dateStr || fallbackDateStr;
+      const dateLabel = practice?.dateLabel || formatDateLabelFromSlash(displayDateStr);
+      currentTargetDate = displayDateStr;
+
       const joinList = Array.isArray(practice?.join) ? practice.join : [];
       const declineList = Array.isArray(practice?.decline) ? practice.decline : [];
       const maybeList = Array.isArray(practice?.maybe) ? practice.maybe : [];
