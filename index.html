@@ -202,9 +202,30 @@
       padding: 10px 12px;
       font-size: 13px;
     }
-    .member-row { margin-bottom: 6px; line-height: 1.5; }
+    .member-row {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 6px;
+      line-height: 1.5;
+    }
     .member-row:last-child { margin-bottom: 0; }
-    .member-label { font-weight: 700; margin-right: 4px; }
+    .member-label {
+      width: 4.8em;
+      flex-shrink: 0;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .member-count {
+      width: 3.4em;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .member-names {
+      flex: 1;
+      word-break: break-word;
+    }
 
     .balance-box {
       text-align: center;
@@ -597,9 +618,21 @@
               <button class="vote-btn maybe ${p.myStatus === '未定' ? 'active' : ''}" type="button" ${disabledAttr} onclick="submitVote('${escapeHtml(p.dateStr)}', 'maybe')">未定</button>
             </div>
             <div class="member-list-box">
-              <div class="member-row"><span class="member-label">✅ 参加（${joinList.length}）：</span>${joinList.length ? escapeHtml(joinList.join('、')) : 'なし'}</div>
-              <div class="member-row"><span class="member-label">❌ 不参加（${declineList.length}）：</span>${declineList.length ? escapeHtml(declineList.join('、')) : 'なし'}</div>
-              <div class="member-row"><span class="member-label">❓ 未定（${maybeList.length}）：</span>${maybeList.length ? escapeHtml(maybeList.join('、')) : 'なし'}</div>
+              <div class="member-row">
+                <span class="member-label">✅ 参加</span>
+                <span class="member-count">（${joinList.length}）：</span>
+                <span class="member-names">${joinList.length ? escapeHtml(joinList.join('、')) : 'なし'}</span>
+              </div>
+              <div class="member-row">
+                <span class="member-label">❌ 不参加</span>
+                <span class="member-count">（${declineList.length}）：</span>
+                <span class="member-names">${declineList.length ? escapeHtml(declineList.join('、')) : 'なし'}</span>
+              </div>
+              <div class="member-row">
+                <span class="member-label">❓ 未定</span>
+                <span class="member-count">（${maybeList.length}）：</span>
+                <span class="member-names">${maybeList.length ? escapeHtml(maybeList.join('、')) : 'なし'}</span>
+              </div>
             </div>
           </div>
         </section>
