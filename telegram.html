@@ -59,12 +59,9 @@
       width: 38px;
       height: 38px;
       border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
       background: var(--green);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
       box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
     }
 
@@ -395,7 +392,7 @@
   <div class="container">
     <div class="header">
       <div class="brand">
-        <div class="logo">🏸</div>
+        <img class="logo" src="./telegram.png" alt="Shuttle Hive" />
         <div>
           <div class="brand-title">Shuttle Hive</div>
           <div class="brand-sub">練習出欠・会費管理</div>
@@ -537,7 +534,6 @@
       const targetLabel = data.practice?.dateLabel || formatDateLabelFromSlash(currentTargetDate);
       const records = Array.isArray(data.fee?.records) ? data.fee.records.slice(0, 10) : [];
 
-      // 本人が「参加」表明しているときだけ差引後予定を表示する
       const afterHtml = myStatus === '参加'
         ? `<div class="balance-after">
              ${escapeHtml(targetLabel)}参加費${PRACTICE_FEE.toLocaleString()}円差引後予定：<strong>${afterBal.toLocaleString()}円</strong>
