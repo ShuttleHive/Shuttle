@@ -497,9 +497,15 @@
       const label = String(rawLabel || '').trim();
       const match = /^練習休み（(.+)）$/.exec(label);
       if (!match) return label;
-      const reason = match[1].replace(/(…|\.{3})$/, '').trim();
-      const shortReason = reason.length > 5 ? `${reason.slice(0, 5)}...` : reason;
-      return `練習休み（${shortReason}）`;
+
+      const rawReason = match[1].trim();
+      const hadEllipsis = /(…|\.{3})$/.test(rawReason);
+      const reason = rawReason.replace(/(…|\.{3})$/, '').trim();
+
+      if (reason.length > 5 || hadEllipsis) {
+        return `練習休み（${reason.slice(0, 5)}...）`;
+      }
+      return `練習休み（${reason}）`;
     }
 
     async function callGasGet(params = {}) {
