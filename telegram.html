@@ -542,10 +542,15 @@
       const balance = Number(data.fee?.balance ?? 0);
       const afterBal = balance - PRACTICE_FEE;
       const myStatus = data.practice?.myStatus || '未回答';
-      const targetLabel = data.practice?.dateLabel || formatDateLabelFromSlash(currentTargetDate);
+      const targetDateStr = data.practice?.dateStr || currentTargetDate;
+      const targetLabel = data.practice?.dateLabel || formatDateLabelFromSlash(targetDateStr);
       const records = Array.isArray(data.fee?.records) ? data.fee.records.slice(0, 10) : [];
 
-      const afterHtml = myStatus === '参加'
+      const nowJst = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
+      const todayStr = `${nowJst.getFullYear()}/${String(nowJst.getMonth() + 1).padStart(2, '0')}/${String(nowJst.getDate()).padStart(2, '0')}`;
+      const isUpcomingOrToday = targetDateStr >= todayStr;
+
+      const afterHtml = (myStatus === '参加' && isUpcomingOrToday)
         ? `<div class="balance-after">
              ${escapeHtml(targetLabel)}参加費${PRACTICE_FEE.toLocaleString()}円差引後予定：<strong>${afterBal.toLocaleString()}円</strong>
            </div>`
