@@ -87,6 +87,11 @@
       cursor: pointer;
     }
 
+    .refresh-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -730,7 +735,24 @@
       }
     }
 
-    document.getElementById('refreshBtn').addEventListener('click', loadAll);
+    document.getElementById('refreshBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('refreshBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ 更新中...';
+      showToast('最新データを取得して再読み込みしています...');
+
+      try {
+        await loadAll();
+        const url = new URL(window.location.href);
+        url.searchParams.set('v', String(Date.now()));
+        window.location.replace(url.toString());
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = '🔄 更新';
+        showToast('更新に失敗しました');
+      }
+    });
+
     loadAll();
   </script>
 </body>
