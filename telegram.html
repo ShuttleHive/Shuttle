@@ -270,10 +270,36 @@
       color: var(--sub);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       background: #f7faf8;
       border-radius: 10px;
-      padding: 10px;
+      padding: 10px 12px;
+    }
+
+    .roster-row {
+      display: flex;
+      align-items: baseline;
+    }
+
+    .roster-label {
+      display: inline-flex;
+      align-items: center;
+      width: 68px;
+      flex-shrink: 0;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .roster-count {
+      font-weight: 700;
+      color: var(--text);
+      margin-right: 2px;
+      flex-shrink: 0;
+    }
+
+    .roster-names {
+      flex: 1;
+      word-break: break-word;
     }
 
     .tabs {
@@ -507,7 +533,16 @@
       const name = data.memberName || displayName;
       const balance = Number(data.fee?.balance ?? 0);
       const afterBal = balance - PRACTICE_FEE;
+      const myStatus = data.practice?.myStatus || '未回答';
+      const targetLabel = data.practice?.dateLabel || formatDateLabelFromSlash(currentTargetDate);
       const records = Array.isArray(data.fee?.records) ? data.fee.records.slice(0, 10) : [];
+
+      // 本人が「参加」表明しているときだけ差引後予定を表示する
+      const afterHtml = myStatus === '参加'
+        ? `<div class="balance-after">
+             ${escapeHtml(targetLabel)}参加費${PRACTICE_FEE.toLocaleString()}円差引後予定：<strong>${afterBal.toLocaleString()}円</strong>
+           </div>`
+        : '';
 
       const historyHtml = records.length
         ? records.map((r) => {
@@ -531,9 +566,7 @@
             <span class="balance-label">💰 会費残高</span>
             <span class="balance-value ${balance < 0 ? 'minus' : ''}">${balance.toLocaleString()}円</span>
           </div>
-          <div class="balance-after">
-            参加費${PRACTICE_FEE.toLocaleString()}円差引後：<strong>${afterBal.toLocaleString()}円</strong>
-          </div>
+          ${afterHtml}
           <div class="history-toggle" id="historyToggleText">タップして直近履歴を表示 ▼</div>
         </div>
         <div class="history-list" id="historyList">${historyHtml}</div>
@@ -574,9 +607,21 @@
           <button class="vote-btn btn-maybe" onclick="submitVote('maybe')">🟡 未 定</button>
         </div>
         <div class="roster-summary">
-          <div><strong>✅ 参 加（${joinList.length}）：</strong>${joinList.length ? escapeHtml(joinList.join('、')) : 'なし'}</div>
-          <div><strong>❌ 不参加（${declineList.length}）：</strong>${declineList.length ? escapeHtml(declineList.join('、')) : 'なし'}</div>
-          <div><strong>🟡 未 定（${maybeList.length}）：</strong>${maybeList.length ? escapeHtml(maybeList.join('、')) : 'なし'}</div>
+          <div class="roster-row">
+            <span class="roster-label">✅ 参 加</span>
+            <span class="roster-count">(${joinList.length})：</span>
+            <span class="roster-names">${joinList.length ? escapeHtml(joinList.join('、')) : 'なし'}</span>
+          </div>
+          <div class="roster-row">
+            <span class="roster-label">❌ 不参加</span>
+            <span class="roster-count">(${declineList.length})：</span>
+            <span class="roster-names">${declineList.length ? escapeHtml(declineList.join('、')) : 'なし'}</span>
+          </div>
+          <div class="roster-row">
+            <span class="roster-label">🟡 未 定</span>
+            <span class="roster-count">(${maybeList.length})：</span>
+            <span class="roster-names">${maybeList.length ? escapeHtml(maybeList.join('、')) : 'なし'}</span>
+          </div>
         </div>
       `;
     }
