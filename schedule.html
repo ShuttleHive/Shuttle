@@ -73,7 +73,7 @@
       justify-content: space-between;
       padding: 12px 16px;
       border-bottom: 1px solid #f0f2f5;
-      gap: 8px;
+      gap: 10px;
     }
     .item:last-child {
       border-bottom: none;
@@ -82,12 +82,15 @@
       font-size: 15px;
       font-weight: bold;
       color: #222;
-      min-width: 92px;
+      width: 96px;
       flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     .status-col {
       flex: 1;
       text-align: left;
+      min-width: 0;
     }
     .badge {
       display: inline-block;
@@ -124,9 +127,11 @@
     .count-col {
       font-size: 13px;
       color: #555;
-      min-width: 78px;
+      width: 86px;
       text-align: right;
       flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     .count-bold {
       font-weight: bold;
